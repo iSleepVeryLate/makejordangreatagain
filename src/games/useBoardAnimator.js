@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { newLogEvents, latestStamp } from './monopolyEvents.js'
 import { CENTERS } from './monopolyGeometry.js'
 import { tokenMeta } from './monopolyTokens.js'
 import { safeTile } from './monopolyBoard.js'
@@ -310,7 +311,7 @@ export function useBoardAnimator(room, players, properties, opts = {}) {
   const store = storeRef.current
 
   const lastSeqRef = useRef(null)
-  const lastLogLenRef = useRef(0)
+  const lastLogStampRef = useRef(0) // server time-stamp of the newest log entry already handled
   const prevCashRef = useRef({})
   // The AUTHORITATIVE positions we've accepted (committed to rendering toward). The
   // walk origin — NOT the rendered pos, which after a snap already equals the
@@ -353,7 +354,7 @@ export function useBoardAnimator(room, players, properties, opts = {}) {
       if (Array.isArray(room.dice)) store.settleDice(room.dice[0], room.dice[1])
       else store.settleDice(null, null)
       lastSeqRef.current = seq
-      lastLogLenRef.current = log.length
+      lastLogStampRef.current = latestStamp(log) // first look: remember where the log is, replay nothing
       prevAuthPosRef.current = authPos
       prevCashRef.current = authCash
       myTurnSeenRef.current = seq // don't chime on first paint
@@ -370,9 +371,12 @@ export function useBoardAnimator(room, players, properties, opts = {}) {
 
     // ---- NEW SEQ STEP: consume the log tail for dice + sounds ----
     if (seq > prevSeq) {
-      const events = log.slice(lastLogLenRef.current)
+      // New entries are found by their server time-stamp, not by counting: the
+      // server keeps only the latest 40 entries, so counting went deaf once the log
+      // was full (see monopolyEvents.js).
+      const { events, stamp } = newLogEvents(log, lastLogStampRef.current)
       lastSeqRef.current = seq
-      lastLogLenRef.current = log.length
+      lastLogStampRef.current = stamp
       const rollEv = events.find((e) => e.k === 'roll')
       if (rollEv && Array.isArray(room.dice)) {
         rolledThisStep = true

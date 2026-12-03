@@ -481,3 +481,193 @@ Deno.test('a non-double roll forces you to end the turn (cannot roll again)', ()
   assert('error' in g.act(me, { action: 'roll' })) // a second roll is rejected
   assert('patch' in g.act(me, { action: 'end_turn' }))
 })
+
+// ---------- players who have left the table ----------
+// (is_present = false means the seat has lapsed: Leave, or silent past the hold)
+
+function away(g: Game, id: string, secs?: number) {
+  g.P(id).is_present = false
+  if (secs !== undefined) g.state.away = { ...(g.state.away || {}), [id]: secs }
+}
+function endCurrentTurn(g: Game) {
+  const me = g.cur()
+  g.act(me, { action: 'roll' }, [[1, 2]])
+  if (g.state.room.phase === 'buy_decision') g.act(me, { action: 'buy_property' })
+  g.act(me, { action: 'end_turn' })
+}
+
+Deno.test('away: the turn passes over a player who has left', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  away(g, order[1])
+  endCurrentTurn(g)
+  assertEquals(g.cur(), order[2], 'skipped straight to the third player')
+})
+
+Deno.test('away: they are back in the rotation as soon as they return', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  away(g, order[1])
+  endCurrentTurn(g)          // → order[2]
+  g.P(order[1]).is_present = true
+  endCurrentTurn(g)          // → order[0]
+  endCurrentTurn(g)          // → order[1], who is back
+  assertEquals(g.cur(), order[1])
+})
+
+Deno.test('away: if everyone else is away, the one player still there keeps playing', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  away(g, order[1]); away(g, order[2])
+  endCurrentTurn(g)
+  assertEquals(g.cur(), order[0], 'the turn comes straight back to the only player at the table')
+})
+
+Deno.test('away: if EVERYONE is away the normal order is kept (the server does not play an empty table)', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  for (const id of order) away(g, id)
+  g.now += 46_000
+  g.act('server', { action: 'tick' })
+  assertEquals(g.cur(), order[1], 'falls back to the next seat rather than looping forever')
+})
+
+Deno.test('away: a player who has left is not put on the auction clock', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  away(g, order[2])
+  g.act(order[0], { action: 'roll' }, [[1, 2]])          // lands on an ownable tile (3)
+  assertEquals(g.state.room.phase, 'buy_decision')
+  g.act(order[0], { action: 'decline_buy' })
+  assertEquals(g.state.room.phase, 'auction')
+  assertEquals(g.state.room.pending_auction.active, [order[0], order[1]])
+})
+
+Deno.test('away: when the timer runs out on an away player their turn is passed, not played for them', () => {
+  const g = new Game(3)
+  g.start()
+  const me = g.cur()
+  const before = { ...g.P(me) }
+  away(g, me)                                   // they left during their own turn
+  g.now += 46_000
+  const r: any = g.act('server', { action: 'tick' })
+  assert('patch' in r)
+  assert(g.cur() !== me, 'the turn moved on')
+  assertEquals(g.P(me).position, before.position, 'no roll was made for them')
+  assertEquals(g.P(me).cash, before.cash)
+})
+
+Deno.test('away: under the limit they keep their place and their properties', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  g.setOwner(1, order[1])
+  away(g, order[1], 300)                         // 5 minutes: still under 10
+  g.now += 46_000
+  g.act('server', { action: 'tick' })
+  assertEquals(g.P(order[1]).bankrupt, false)
+  assertEquals(g.prop(1).owner, order[1])
+})
+
+Deno.test('away: past the limit the server resigns for them and their estate returns to the bank', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  g.setOwner(1, order[1]); g.setOwner(3, order[1])
+  away(g, order[1], 601)
+  g.now += 46_000
+  const r: any = g.act('server', { action: 'tick' })
+  assert('patch' in r)
+  assertEquals(g.P(order[1]).bankrupt, true)
+  assertEquals(g.prop(1).owner, null)
+  assertEquals(g.prop(3).owner, null)
+  assertEquals(g.state.room.status, 'playing', 'two players remain')
+  assert(g.state.room.log.some((e: any) => e.k === 'resign' && e.by === order[1] && e.auto === true))
+  assert(noNegativeCash(g))
+})
+
+Deno.test('away: the limit can be set by the server', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  away(g, order[1], 100)
+  g.state.away_limit = 60
+  g.act('server', { action: 'tick' })
+  assertEquals(g.P(order[1]).bankrupt, true)
+})
+
+Deno.test('away: when the last opponent is resigned for, the remaining player wins', () => {
+  const g = new Game(2)
+  g.start()
+  const me = g.cur()
+  const other = g.other()
+  away(g, other, 700)
+  const r: any = g.act('server', { action: 'tick' })   // before any deadline: the removal alone must be saved
+  assert('patch' in r)
+  assertEquals(g.state.room.status, 'finished')
+  assertEquals(g.state.room.winner, me)
+})
+
+Deno.test('away: a player who is present is never resigned for, however stale the record', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  g.state.away = { [order[1]]: 99_999 }          // stale number, but they are seated
+  g.now += 46_000
+  g.act('server', { action: 'tick' })
+  assertEquals(g.P(order[1]).bankrupt, false)
+})
+
+Deno.test('away: resigning the player whose turn it is moves the game on cleanly', () => {
+  const g = new Game(3)
+  g.start()
+  const me = g.cur()
+  g.act(me, { action: 'roll' }, [[1, 2]])
+  assertEquals(g.state.room.phase, 'buy_decision')
+  away(g, me, 700)
+  g.act('server', { action: 'tick' })
+  assertEquals(g.P(me).bankrupt, true)
+  assert(g.cur() !== me)
+  assertEquals(g.state.room.phase, 'roll')
+  assertEquals(g.state.room.pending_purchase, null)
+})
+
+Deno.test('away: a bidder who is resigned for mid-auction loses their bid and the auction carries on', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  g.act(order[0], { action: 'roll' }, [[1, 2]])
+  g.act(order[0], { action: 'decline_buy' })
+  g.act(order[0], { action: 'auction_bid', amount: 20 })
+  g.act(order[1], { action: 'auction_bid', amount: 40 })   // order[1] is the high bidder, order[2] is on the clock
+  away(g, order[1], 700)
+  g.act('server', { action: 'tick' })
+  const a = g.state.room.pending_auction
+  assertEquals(g.P(order[1]).bankrupt, true)
+  if (a) {
+    assert(!a.active.includes(order[1]))
+    assert(a.high_bidder !== order[1])
+  }
+  assert(noNegativeCash(g))
+})
+
+Deno.test('away: a debtor who is resigned for still pays their creditor (no dodging a debt by leaving)', () => {
+  const g = new Game(3)
+  g.start()
+  const order = g.state.room.turn_order
+  const debtor = order[0], creditor = order[1]
+  g.state.room.phase = 'awaiting_debt'
+  g.state.room.pending_debt = { debtor, creditor, amount: 5000, reason: 'rent' }
+  g.setOwner(1, debtor)
+  const credBefore = g.P(creditor).cash
+  away(g, debtor, 700)
+  g.act('server', { action: 'tick' })
+  assertEquals(g.P(debtor).bankrupt, true)
+  assertEquals(g.prop(1).owner, creditor, 'the estate goes to the creditor, not the bank')
+  assert(g.P(creditor).cash >= credBefore)
+})

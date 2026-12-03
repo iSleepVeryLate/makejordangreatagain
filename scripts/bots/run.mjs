@@ -18,6 +18,7 @@ import { createReport } from './lib/check.mjs'
 const DRILLS = {
   match: () => import('./drills/match.mjs'),
   'monopoly-lobby': () => import('./drills/monopoly-lobby.mjs'),
+  'monopoly-absent': () => import('./drills/monopoly-absent.mjs'),
   'live-updates': () => import('./drills/live-updates.mjs'),
   'pen-strokes': () => import('./drills/pen-strokes.mjs'),
   'resign-race': () => import('./drills/resign-race.mjs'),

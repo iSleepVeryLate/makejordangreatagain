@@ -33,7 +33,13 @@ interface RoomRow {
   seq: number; pending_purchase: Json | null; pending_auction: Json | null; pending_trade: Json | null
   pending_debt: Json | null; winner: string | null; log: Json[]
 }
-interface State { room: RoomRow; players: PlayerRow[]; properties: PropRow[]; secrets?: Json }
+interface State {
+  room: RoomRow; players: PlayerRow[]; properties: PropRow[]; secrets?: Json
+  /** Seconds since the last check-in, for players whose seat has lapsed (monopoly_load, migration 0034). */
+  away?: Record<string, number>
+  /** How long an unseated player is kept in the game before being resigned for them. */
+  away_limit?: number
+}
 export interface Ctx { uid: string; now: number; roll: () => [number, number] }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -179,15 +185,28 @@ function maxRaisable(w: W, id: string): number {
 }
 
 // ---------------- turn flow ----------------
+// A player is "away" when their seat has lapsed: they pressed Leave, or went
+// silent past the two-minute seat hold (migration 0031). `is_present` comes
+// straight from the database on every load.
+const isAway = (pl: PlayerRow | undefined) => !!pl && pl.is_present === false
+
+// Whose turn is next. Players who are away are passed over: each of their turns
+// used to burn a full roll + buy + end timer (up to 3 minutes each at the
+// longest setting) with the whole table watching. They keep everything they own
+// and simply play again when they come back. If EVERYONE still in the game is
+// away the order is unchanged — the server does not play an empty table at all.
 function nextSeat(w: W): number {
   const order = w.room.turn_order
+  let fallback = -1
   let s = w.room.current_seat
   for (let k = 0; k < order.length; k++) {
     s = (s + 1) % order.length
     const pl = w.player(order[s])
-    if (pl && !pl.bankrupt) return s
+    if (!pl || pl.bankrupt) continue
+    if (!isAway(pl)) return s
+    if (fallback < 0) fallback = s
   }
-  return w.room.current_seat
+  return fallback >= 0 ? fallback : w.room.current_seat
 }
 
 function beginTurn(w: W) {
@@ -485,7 +504,9 @@ function startAuction(w: W) {
   for (let k = 0; k < order.length; k++) {
     const seat = (start + k) % order.length
     const pl = w.player(order[seat])
-    if (pl && !pl.bankrupt) participants.push(pl.profile_id)
+    // someone who is away is not put on the auction clock (each would cost the
+    // table a full timer just to be passed)
+    if (pl && !pl.bankrupt && !isAway(pl)) participants.push(pl.profile_id)
   }
   w.room.pending_auction = { tile: pend.tile, high_bid: 0, high_bidder: null, active: participants, on_clock: 0 }
   w.room.pending_purchase = null
@@ -802,6 +823,90 @@ function doResign(w: W, id: string) {
   return ok(w.patch())
 }
 
+// How long a player whose seat has lapsed stays in the game before the server
+// resigns for them (overridable per load via state.away_limit).
+export const AWAY_RESIGN_SECS = 600
+
+// Take a player out of the game because they are gone. Unlike `resign` this can
+// happen on anyone's turn, so every step that might be waiting on them is
+// settled first:
+//   * they owe a debt        → handled exactly as a declared bankruptcy (the
+//                              creditor still gets the estate)
+//   * they are owed a debt   → it is now owed to the bank
+//   * a trade involves them  → cancelled
+//   * an auction is running  → they are dropped from it (a standing high bid of
+//                              theirs is void); if it was their own turn the
+//                              auction is called off and the lot stays with the bank
+// Returns true if the game ended.
+function removeAbsent(w: W, id: string): boolean {
+  const pl = w.player(id)
+  if (!pl || pl.bankrupt || w.room.status !== 'playing') return false
+  const wasCurrent = w.current()?.profile_id === id
+
+  const d = w.room.pending_debt as { debtor: string; creditor: string | null; amount: number } | null
+  if (d && d.debtor === id && w.room.phase === 'awaiting_debt') {
+    doBankrupt(w, id)
+    return (w.room.status as string) === 'finished' // doBankrupt may have ended the game
+  }
+  if (d && d.creditor === id) d.creditor = null
+
+  const tr = w.room.pending_trade as { from: string; to: string } | null
+  if (tr && (tr.from === id || tr.to === id)) {
+    w.room.pending_trade = null
+    if (w.room.phase === 'trade_review') { w.room.phase = 'roll'; w.deadline() }
+  }
+
+  const a = w.room.pending_auction as { tile: number; high_bid: number; high_bidder: string | null; active: string[]; on_clock: number } | null
+  let settleAuction = false
+  if (a && w.room.phase === 'auction') {
+    if (wasCurrent) {
+      w.log({ k: 'auction_none', tile: a.tile })
+      w.room.pending_auction = null
+    } else {
+      const onClock = a.active[a.on_clock]
+      a.active = a.active.filter((x) => x !== id)
+      if (a.high_bidder === id) { a.high_bidder = null; a.high_bid = 0 }
+      const keep = a.active.indexOf(onClock)
+      a.on_clock = keep >= 0 ? keep : (a.active.length ? a.on_clock % a.active.length : 0)
+      settleAuction = a.active.length === 0 || (a.active.length === 1 && !!a.high_bidder && a.active[0] === a.high_bidder)
+    }
+  }
+
+  releaseEstateToBank(w, id)
+  pl.cash = 0
+  pl.bankrupt = true
+  pl.goojf_cards = 0
+  w.log({ k: 'resign', by: id, auto: true })
+  if (checkWin(w)) return true
+
+  if (wasCurrent) {
+    w.room.pending_debt = null
+    w.room.pending_purchase = null
+    endTurn(w)
+  } else if (settleAuction) {
+    awardAuction(w)
+  }
+  return false
+}
+
+// Resign, for them, everyone who has been away longer than the limit. Without
+// this a player who never comes back holds their properties for the rest of the
+// game and it can never be won.
+function resignLongAway(w: W, state: State): boolean {
+  const away = state.away || {}
+  const limit = typeof state.away_limit === 'number' && state.away_limit > 0 ? state.away_limit : AWAY_RESIGN_SECS
+  let changed = false
+  for (const id of [...w.room.turn_order]) {
+    if (w.room.status !== 'playing') break
+    const pl = w.player(id)
+    if (!pl || pl.bankrupt || !isAway(pl)) continue
+    if (!(away[id] >= limit)) continue
+    removeAbsent(w, id)
+    changed = true
+  }
+  return changed
+}
+
 function doBankrupt(w: W, id: string) {
   const d = w.room.pending_debt as { debtor: string; creditor: string | null; amount: number } | null
   const debtor = w.player(id)
@@ -858,6 +963,9 @@ function doTick(w: W) {
   switch (w.room.phase) {
     case 'roll': {
       if (!cur) return { noop: true } as const
+      // The player has left the table: pass the turn on rather than rolling for
+      // them (a roll could land them in a purchase or a debt nobody is there for).
+      if (isAway(cur)) { endTurn(w); return ok(w.patch()) }
       // Gentle timeout: if they haven't rolled yet, roll once so play progresses;
       // otherwise just end the turn. We never chain a doubles re-roll on a timeout —
       // that could send a player to jail on a third double they never chose to roll.
@@ -865,7 +973,11 @@ function doTick(w: W) {
       endTurn(w)
       return ok(w.patch())
     }
-    case 'jail': return cur ? doRollForJail(w, cur.profile_id) : { noop: true } as const
+    case 'jail': {
+      if (!cur) return { noop: true } as const
+      if (isAway(cur)) { endTurn(w); return ok(w.patch()) }
+      return doRollForJail(w, cur.profile_id)
+    }
     // Gentle timeout: forfeit the buy with NO auction (vs a manual decline, which
     // auctions). The property stays bank-owned and the player keeps their turn.
     case 'buy_decision': {
@@ -953,7 +1065,14 @@ export function reduce(state: State, action: Json, ctx: Ctx): { patch: Json } | 
     case 'declare_bankruptcy': return doBankrupt(w, id)
     case 'resign': return doResign(w, id)
     case 'end_turn': return doEndTurn(w, id)
-    case 'tick': return doTick(w)
+    case 'tick': {
+      // every tick first settles players who have been gone too long
+      const removed = resignLongAway(w, state)
+      if (removed && w.room.status !== 'playing') return ok(w.patch())
+      const r = doTick(w)
+      if (removed && 'noop' in r) return ok(w.patch())
+      return r
+    }
     default: return err('Unknown action')
   }
 }
