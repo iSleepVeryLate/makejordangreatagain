@@ -131,8 +131,14 @@ Deno.serve(async (req) => {
 
     const board_state = { fen: game.fen(), pgn: game.pgn() }
 
-    // The extra .eq('current_turn', uid) is an optimistic-lock: a duplicate /
-    // racing submit updates zero rows and is rejected, so a move can't apply twice.
+    // Optimistic lock: write only if the row is still exactly the game we read.
+    //   current_turn + move_count → a duplicate / racing submit updates zero rows,
+    //     so a move can't apply twice.
+    //   status = 'active' → a resignation or timeout claim that landed between
+    //     our read and this write wins. Neither of those changes current_turn or
+    //     move_count, so without this check the write below (which carries the
+    //     status/winner/result we READ, i.e. "active", no winner) put a finished
+    //     game back in progress and let its result be scored a second time.
     const { data: updated, error: upErr } = await admin
       .from('matches')
       .update({
@@ -147,6 +153,8 @@ Deno.serve(async (req) => {
       })
       .eq('id', m.id)
       .eq('current_turn', uid)
+      .eq('move_count', m.move_count)
+      .eq('status', 'active')
       .select('*')
       .maybeSingle()
 

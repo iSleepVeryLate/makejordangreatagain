@@ -228,8 +228,12 @@ Deno.serve(async (req) => {
       lastMove: [path[0], path[path.length - 1]],
     }
 
-    // Optimistic lock on move_count: a duplicate / racing submit (same move_count)
-    // updates zero rows and is rejected.
+    // Optimistic lock: write only if the row is still exactly the game we read.
+    //   move_count → a duplicate / racing submit updates zero rows and is rejected.
+    //   status = 'active' → a resignation or timeout claim that landed between our
+    //     read and this write wins. Those don't change move_count, so without this
+    //     check the write below (carrying the status/winner we READ) put a
+    //     finished game back in progress and let its result be scored twice.
     const { data: updated, error: upErr } = await admin
       .from('matches')
       .update({
@@ -244,6 +248,7 @@ Deno.serve(async (req) => {
       })
       .eq('id', m.id)
       .eq('move_count', m.move_count)
+      .eq('status', 'active')
       .select('*')
       .maybeSingle()
 
