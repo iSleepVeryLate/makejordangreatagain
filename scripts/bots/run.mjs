@@ -22,6 +22,7 @@ const DRILLS = {
   'live-updates': () => import('./drills/live-updates.mjs'),
   'pen-strokes': () => import('./drills/pen-strokes.mjs'),
   'resign-race': () => import('./drills/resign-race.mjs'),
+  'two-player-auto': () => import('./drills/two-player-auto.mjs'),
   'every-button': () => import('./drills/every-button.mjs'),
   'server-keeps-moving': () => import('./drills/server-keeps-moving.mjs'),
   'seat-hold': () => import('./drills/seat-hold.mjs'),

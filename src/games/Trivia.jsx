@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
 import { useLang } from '../context/LanguageContext.jsx'
+import { serverNow } from '../lib/sync/serverClock.js'
 
 export default function Trivia({ match, myId, answerTrivia }) {
   const { t } = useLang()
@@ -18,6 +19,22 @@ export default function Trivia({ match, myId, answerTrivia }) {
 
   const [question, setQuestion] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+
+  // Each question has a clock (migration 0035). When it runs out the server marks
+  // anyone who has not answered as "no answer" and moves on — so nobody waits on a
+  // slow opponent any more. The countdown runs on the server's time.
+  const startedAt = bs.round_started_at ? Date.parse(bs.round_started_at) : null
+  const roundSecs = Number(bs.round_seconds) || 0
+  const [now, setNow] = useState(() => serverNow())
+  useEffect(() => {
+    if (!startedAt || !roundSecs || match.status !== 'active') return undefined
+    setNow(serverNow())
+    const iv = setInterval(() => setNow(serverNow()), 500)
+    return () => clearInterval(iv)
+  }, [startedAt, roundSecs, match.status])
+  const secsLeft = startedAt && roundSecs ? Math.max(0, Math.ceil((startedAt + roundSecs * 1000 - now) / 1000)) : null
+  // did the clock run out on me in the question before this one?
+  const missedLast = round > 0 && !!(answered[String(round - 1)] || {})[myId]?.timeout
 
   useEffect(() => {
     let active = true
@@ -70,6 +87,15 @@ export default function Trivia({ match, myId, answerTrivia }) {
     <div className="trivia">
       <div className="trivia-progress">
         <span>{t('app.trivia.questionOf', { n: round + 1, total })}</span>
+        {secsLeft !== null && (
+          <span
+            className="trivia-clock"
+            aria-live="off"
+            style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700, color: secsLeft <= 5 ? '#ff6b6b' : undefined }}
+          >
+            ⏱ {secsLeft}s
+          </span>
+        )}
         <span style={{ textTransform: 'capitalize' }}>{question.category}</span>
       </div>
       <div className="trivia-score">
@@ -97,6 +123,7 @@ export default function Trivia({ match, myId, answerTrivia }) {
           )
         })}
       </div>
+      {!iAnswered && missedLast && <div className="trivia-wait">{t('app.trivia.timeUpLast')}</div>}
       {iAnswered && (
         <div className="trivia-wait">
           {iAnswered.correct ? t('app.trivia.correct') : t('app.trivia.wrong')} {t('app.trivia.waitingAnswer')}
