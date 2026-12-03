@@ -8,6 +8,7 @@
 // browsers never log red 4xx during normal play.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
+import { commitWithRetry } from '../_shared/commitRetry.ts'
 import {
   applyAction,
   startGame,
@@ -58,6 +59,7 @@ Deno.serve(async (req) => {
   let action = ''
   let roomId = ''
   let uid = ''
+  let attempts = 1
   try {
     const body = await req.json().catch(() => ({}))
     roomId = body?.room_id || ''
@@ -125,37 +127,54 @@ Deno.serve(async (req) => {
     }
 
     // ---- everything else runs through the pure engine ----
-    const ctx: Ctx = {
-      state: room.state as PublicState,
-      secrets: (snap.secrets || {}) as Record<string, Secret>,
-      settings,
-      now,
-      rand: Math.random,
-    }
-    const result = applyAction(ctx, uid, { type: action, ...body } as Action)
-
-    if (!result.ok) {
-      outcome = 'rejected'
-      return json({ rejected: true, error: result.error, room, players })
-    }
-    if (!result.changed) {
-      outcome = 'noop'
-      return json({ room, players })
-    }
-
-    const { data: committed, error: commitErr } = await admin.rpc('mundass_commit', {
-      p_room: roomId,
-      p_expected_seq: expectedSeq,
-      p_patch: buildPatch(result.state, result.secrets),
+    // The engine run + seq-gated commit are redone against FRESH state when
+    // another action got in first (see _shared/commitRetry.ts). With 12-16
+    // players, votes / finished tasks / reports constantly arrive in the same
+    // instant; before this, all but the first were dropped. A tick is never
+    // redone: losing that race means the stage already advanced.
+    // deno-lint-ignore no-explicit-any
+    const res = await commitWithRetry<any, Record<string, unknown>>({
+      first: snap,
+      load: async () => {
+        const { data, error } = await admin.rpc('mundass_load', { p_room: roomId })
+        if (error) throw new Error(error.message)
+        return data?.room ? data : null
+      },
+      step: (st) => {
+        const r = st.room
+        // deno-lint-ignore no-explicit-any
+        const ps: any[] = st.players || []
+        if (!ps.some((p) => p.profile_id === uid)) {
+          return { reply: { rejected: true, error: 'not_in_room', room: r, players: ps } }
+        }
+        const ctx: Ctx = {
+          state: r.state as PublicState,
+          secrets: (st.secrets || {}) as Record<string, Secret>,
+          settings: settingsOf(r),
+          now: Date.now(),
+          rand: Math.random,
+        }
+        const result = applyAction(ctx, uid, { type: action, ...body } as Action)
+        if (!result.ok) return { reply: { rejected: true, error: result.error, room: r, players: ps } }
+        if (!result.changed) return { reply: { room: r, players: ps } }
+        return { expectedSeq: r.seq, patch: buildPatch(result.state, result.secrets) }
+      },
+      commit: async (seq, patch) => {
+        const { data, error } = await admin.rpc('mundass_commit', { p_room: roomId, p_expected_seq: seq, p_patch: patch })
+        if (error) throw new Error(error.message)
+        return data
+      },
+      retry: action !== 'tick',
     })
-    if (commitErr) return json({ error: commitErr.message }, 500)
-    outcome = committed?.conflict ? 'conflict' : 'ok'
-    return json(committed)
+    attempts = res.attempts
+    if (res.outcome === 'gone') return json({ error: 'Game not found' }, 404)
+    outcome = res.outcome === 'reply' ? (res.body?.rejected ? 'rejected' : 'noop') : res.outcome
+    return json(res.body)
   } catch (e) {
     return json({ error: (e as Error)?.message || 'Unexpected error' }, 500)
   } finally {
     console.log(JSON.stringify({
-      fn: 'mundass-action', action, room: roomId, uid, outcome, ms: Date.now() - t0,
+      fn: 'mundass-action', action, room: roomId, uid, outcome, attempts, ms: Date.now() - t0,
     }))
   }
 })

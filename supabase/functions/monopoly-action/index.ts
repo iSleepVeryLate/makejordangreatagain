@@ -18,6 +18,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { reduce } from '../_shared/monopolyEngine.ts'
+import { commitWithRetry } from '../_shared/commitRetry.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -78,40 +79,53 @@ Deno.serve(async (req) => {
     // warm-up ping: lets the client wake the function on room entry with no effect
     if (action === 'ping') return json({ ok: true })
 
-    const expectedSeq = state.room.seq
-
-    // 2) run the pure engine
-    const result = reduce(state, body, { uid, now: Date.now(), roll: rollDice })
-
-    if ('error' in result) {
-      console.log(JSON.stringify({ fn: 'monopoly-action', action, room: roomId, uid, outcome: 'error', error: result.error, ms: Date.now() - t0 }))
-      // Expected, user-correctable rule rejection (e.g. "Not your turn", "Not enough
-      // cash") — NOT an HTTP error. A 4xx here makes the browser print a red console
-      // line in every player's tab during normal play. Return 200 with a `rejected`
-      // flag plus the current snapshot so the client can show the reason AND resync
-      // any state that had drifted (the action losing tells us the client was stale).
-      return json({ rejected: true, error: result.error, room: state.room, players: state.players, properties: state.properties })
-    }
-    if ('noop' in result) {
-      // nothing to do (e.g. a tick before the deadline) — return current state, no write
-      return json({ room: state.room, players: state.players, properties: state.properties })
-    }
-
-    // 3) commit atomically with the optimistic seq lock
-    const { data: snap, error: commitErr } = await admin.rpc('monopoly_commit', {
-      p_room: roomId, p_expected_seq: expectedSeq, p_patch: result.patch,
+    // 2) run the pure engine and 3) commit with the optimistic seq lock — redoing
+    // the whole thing against fresh state if another action got in first (see
+    // _shared/commitRetry.ts). A deadline tick / start is never redone: losing
+    // that race means someone else already did the work.
+    type Snap = { room: unknown; players: unknown; properties: unknown; secrets?: unknown }
+    const res = await commitWithRetry<Snap, Record<string, unknown>>({
+      first: state,
+      load: async () => {
+        const { data, error } = await admin.rpc('monopoly_load', { p_room: roomId })
+        if (error) throw new Error(error.message)
+        return data?.room ? data : null
+      },
+      step: (st) => {
+        const result = reduce(st as Parameters<typeof reduce>[0], body, { uid, now: Date.now(), roll: rollDice })
+        if ('error' in result) {
+          // Expected, user-correctable rule rejection (e.g. "Not your turn", "Not
+          // enough cash") — NOT an HTTP error. A 4xx here makes the browser print a
+          // red console line in every player's tab during normal play. Return 200
+          // with a `rejected` flag plus the current snapshot so the client can show
+          // the reason AND resync any state that had drifted.
+          return { reply: { rejected: true, error: result.error, room: st.room, players: st.players, properties: st.properties } }
+        }
+        if ('noop' in result) {
+          // nothing to do (e.g. a tick before the deadline) — current state, no write
+          return { reply: { room: st.room, players: st.players, properties: st.properties } }
+        }
+        // deno-lint-ignore no-explicit-any
+        return { expectedSeq: (st.room as any).seq, patch: result.patch }
+      },
+      commit: async (expectedSeq, patch) => {
+        const { data, error } = await admin.rpc('monopoly_commit', { p_room: roomId, p_expected_seq: expectedSeq, p_patch: patch })
+        if (error) throw new Error(error.message)
+        return data
+      },
+      retry: action !== 'tick' && action !== 'start',
     })
-    if (commitErr) return json({ error: commitErr.message }, 500)
-    if (snap?.conflict) {
-      console.log(JSON.stringify({ fn: 'monopoly-action', action, room: roomId, uid, outcome: 'conflict', ms: Date.now() - t0 }))
-      // A racing / duplicate submit lost the optimistic seq check — entirely normal
-      // in multiplayer (the 1s timer pump + several clients). Return 200 with the
-      // snapshot (it carries conflict:true); the client reconciles silently rather
-      // than showing a spurious error toast and logging a red 409.
-      return json(snap)
-    }
-    console.log(JSON.stringify({ fn: 'monopoly-action', action, room: roomId, uid, outcome: 'ok', ms: Date.now() - t0 }))
-    return json(snap)
+
+    if (res.outcome === 'gone') return json({ error: 'Game not found' }, 404)
+    const outcome = res.outcome === 'reply' ? (res.body?.rejected ? 'error' : 'noop') : res.outcome
+    console.log(JSON.stringify({
+      fn: 'monopoly-action', action, room: roomId, uid, outcome,
+      error: res.body?.rejected ? res.body.error : undefined, attempts: res.attempts, ms: Date.now() - t0,
+    }))
+    // 'conflict' can still reach here for a tick/start, or for an action beaten
+    // on every attempt: the body is the latest snapshot with conflict:true, which
+    // the client reconciles from (and, for a player's action, re-sends once).
+    return json(res.body)
   } catch (e) {
     console.log(JSON.stringify({ fn: 'monopoly-action', outcome: 'throw', error: String((e as Error)?.message || e) }))
     return json({ error: String((e as Error)?.message || e) }, 500)
