@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Look C · Game night · Jordan Stand Tall</title>
+<!--
+  LOOK SAMPLE C · "Game night"
+  A sample home page only. Nothing here is wired to the live site.
+  Standalone file: its own styles, pictures (inline SVG) and wording (English + Arabic).
+  Fonts are the site's own files in /public/fonts.
+-->
+<style>
+/*@fonts*/
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:200 800;font-display:swap;src:url(../../public/fonts/plus-jakarta-sans-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(../../public/fonts/cairo-400-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:swap;src:url(../../public/fonts/cairo-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/*@/fonts*/
+
+/* Layout idea: loud colour blocks stacked like a board-game box. Thick ink
+   outlines, hard shadows, giant capitals. Games come first, community second. */
+:root{
+  color-scheme:light;
+  --yellow:#ffd131; --ink:#131313; --paper:#fffaf0; --white:#fff;
+  --red:#e4002b; --green:#14a35e; --blue:#6cc0ff; --orange:#ff9f1c;
+  --grey:#3d3d3d;
+  --bw:3px;
+  --font:'Plus Jakarta Sans','Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --dir:1;
+  /* picture colours */
+  --ak:#131313; --ap:#fffdf5; --a1:#14a35e; --a2:#e4002b; --a3:#ff9f1c; --ab:#131313; --ab2:#3a3a3a; --am:#6a6a6a; --ah:#ffd131;
+}
+html[lang="ar"]{--font:'Cairo','Plus Jakarta Sans',system-ui,'Segoe UI',Tahoma,sans-serif}
+html[dir="rtl"]{--dir:-1}
+
+/*@art*/
+.ak{fill:var(--ak)}.ap{fill:var(--ap)}.a1{fill:var(--a1)}.a2{fill:var(--a2)}.a3{fill:var(--a3)}.ab{fill:var(--ab)}.ab2{fill:var(--ab2)}.am{fill:var(--am)}.ah{fill:var(--ah)}
+.sk,.sp,.s1,.s2,.s3,.sm{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sk{stroke:var(--ak)}.sp{stroke:var(--ap)}.s1{stroke:var(--a1)}.s2{stroke:var(--a2)}.s3{stroke:var(--a3)}.sm{stroke:var(--am)}
+.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .flip{transform:scaleX(-1)}
+/*@/art*/
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:16.5px;font-weight:500;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,h4,p,dl,dd,ul,figure{margin:0}
+ul{padding:0;list-style:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+svg{display:block}
+[id]{scroll-margin-top:88px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1180px;margin-inline:auto;padding-inline:clamp(20px,4vw,32px)}
+.ic-fill{fill:currentColor;stroke:none}
+.ic{stroke-width:2.4}
+
+/* colour sets for picture panels */
+.k-yellow{--kbg:#ffd131;--ah:#ffd131}
+.k-red{--kbg:#e4002b;--a1:#ffd131;--a2:#131313;--a3:#ffb347;--am:#93001c;--ah:#e4002b}
+.k-green{--kbg:#14a35e;--a1:#ffd131;--a2:#e4002b;--a3:#ff9f1c;--am:#0b6e3f;--ah:#14a35e}
+.k-blue{--kbg:#6cc0ff;--a1:#0c7a45;--a2:#e4002b;--a3:#ffd131;--am:#2f7fb8;--ah:#6cc0ff}
+.k-ink{--kbg:#131313;--ak:#000;--a1:#1fd17c;--a2:#ff3355;--a3:#ffd131;--ab:#2e2e2e;--ab2:#474747;--am:#5c5c5c;--ah:#0a0a0a}
+
+/* ---------- type ---------- */
+h1,h2,h3{font-weight:800;text-transform:uppercase}
+h1{font-size:clamp(40px,9.4vw,112px);line-height:.94;letter-spacing:-.045em;text-wrap:balance}
+h2{font-size:clamp(30px,5vw,60px);line-height:1;letter-spacing:-.035em;text-wrap:balance}
+h3{font-size:19px;line-height:1.2;letter-spacing:-.01em}
+.sub{font-size:18.5px;max-width:54ch;margin-top:16px;color:var(--grey)}
+.label{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:999px;background:var(--ink);color:var(--yellow);font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:18px}
+html[lang="ar"] h1,html[lang="ar"] h2,html[lang="ar"] h3{font-weight:900;letter-spacing:0}
+html[lang="ar"] h1{line-height:1.2}
+html[lang="ar"] .hero h1{max-width:12em}
+html[lang="ar"] h2{line-height:1.3}
+html[lang="ar"] h3{line-height:1.45}
+html[lang="ar"] .label{letter-spacing:0;font-size:14.5px}
+.sec{padding-block:92px}
+.sec-head{margin-bottom:48px}
+
+/* ---------- buttons ---------- */
+.btn{--shc:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 20px;border:var(--bw) solid var(--ink);border-radius:14px;background:var(--white);color:var(--ink);font-weight:800;font-size:14.5px;line-height:1.2;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;white-space:nowrap;box-shadow:calc(4px * var(--dir)) 4px 0 var(--shc);transition:transform .12s ease,box-shadow .12s ease}
+.btn:hover{transform:translate(calc(-2px * var(--dir)),-2px);box-shadow:calc(6px * var(--dir)) 6px 0 var(--shc)}
+.btn:active{transform:translate(calc(2px * var(--dir)),2px);box-shadow:calc(2px * var(--dir)) 2px 0 var(--shc)}
+.btn-lg{min-height:62px;padding:0 30px;font-size:17px;border-radius:18px;box-shadow:calc(6px * var(--dir)) 6px 0 var(--shc)}
+.btn-lg:hover{box-shadow:calc(8px * var(--dir)) 8px 0 var(--shc)}
+.btn-red{background:var(--red);color:#fff}
+.btn-ink{background:var(--ink);color:var(--yellow)}
+.btn-yellow{background:var(--yellow)}
+.btn-block{width:100%}
+html[lang="ar"] .btn{letter-spacing:0;font-size:15.5px}
+html[lang="ar"] .btn-lg{font-size:18px}
+
+/* ---------- menu bar ---------- */
+.nav{position:sticky;top:0;z-index:50;background:var(--yellow);border-bottom:var(--bw) solid var(--ink)}
+.nav-in{display:flex;align-items:center;gap:18px;height:74px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:17px;letter-spacing:-.01em;text-transform:uppercase;white-space:nowrap}
+html[lang="ar"] .brand{letter-spacing:0;font-weight:900;font-size:19px}
+.mark{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--yellow);display:flex;align-items:center;justify-content:center}
+.mark svg{width:24px;height:24px}
+.nav-links{display:flex;align-items:center;gap:2px;margin-inline:auto}
+.nav-links a:not(.btn){padding:8px 13px;border-radius:10px;font-size:13.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;transition:background .12s,color .12s}
+.nav-links a:not(.btn):hover{background:var(--ink);color:var(--yellow)}
+html[lang="ar"] .nav-links a:not(.btn){letter-spacing:0;font-size:15.5px}
+.nav-links .nav-cta{display:none}
+.nav-tools{display:flex;align-items:center;gap:12px}
+.lang{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;border-radius:14px;background:var(--white);border:var(--bw) solid var(--ink);font-weight:800;font-size:14.5px;cursor:pointer}
+.lang:hover{background:var(--ink);color:var(--yellow)}
+html[lang="en"] .lang span{font-family:'Cairo',sans-serif;font-size:15.5px}
+.nav-toggle{display:none;width:48px;height:46px;align-items:center;justify-content:center;border-radius:14px;background:var(--ink);color:var(--yellow);border:var(--bw) solid var(--ink);cursor:pointer}
+.nav-toggle .ic{width:24px;height:24px}
+.nav-toggle .i-close,.nav-toggle[aria-expanded="true"] .i-open{display:none}
+.nav-toggle[aria-expanded="true"] .i-close{display:block}
+
+/* ---------- headline area ---------- */
+.hero{background:var(--yellow);overflow:hidden;
+  background-image:radial-gradient(rgba(19,19,19,.11) 1.6px,transparent 1.6px);background-size:22px 22px}
+.hero-in{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding-block:76px 92px}
+.chip{position:relative;z-index:2;display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 9px;padding:8px 18px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:14.5px;font-weight:700;margin-bottom:28px;transform:rotate(calc(-1.5deg * var(--dir)))}
+.chip b{color:var(--yellow);font-weight:800;font-variant-numeric:tabular-nums}
+.chip i{opacity:.5;font-style:normal}
+.dot{width:10px;height:10px;border-radius:50%;background:#2be38a;box-shadow:0 0 0 4px rgba(43,227,138,.28);flex:none}
+.hero h1{position:relative;z-index:2;max-width:9.2em}
+.lede{position:relative;z-index:2;font-size:clamp(17px,1.8vw,20px);font-weight:600;max-width:34em;margin-top:26px}
+.actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:36px}
+.st{position:absolute;z-index:1;width:clamp(128px,15.5vw,196px);padding:9px;background:var(--kbg);border:var(--bw) solid var(--ink);border-radius:20px;box-shadow:calc(6px * var(--dir)) 6px 0 var(--ink);transform:rotate(calc(var(--rot) * var(--dir)))}
+.st svg{width:100%;height:auto}
+.st1{--rot:-9deg;inset-inline-start:0;top:34px}
+.st2{--rot:8deg;inset-inline-end:0;top:26px}
+.st3{--rot:7deg;inset-inline-start:2.5%;bottom:58px}
+.st4{--rot:-6deg;inset-inline-end:2%;bottom:66px}
+.ticker{background:var(--ink);color:var(--yellow);border-block:var(--bw) solid var(--ink);overflow:hidden;direction:ltr}
+.track{display:flex;width:max-content;animation:tick 44s linear infinite}
+.track span{display:inline-flex;align-items:center;gap:14px;padding:13px 14px;font-size:17px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.track svg{width:18px;height:18px;color:var(--red)}
+html[lang="ar"] .track span{letter-spacing:0;font-weight:900;font-size:18.5px}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* ---------- games ---------- */
+.games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 22px}
+.card{position:relative;display:flex;flex-direction:column;background:var(--white);border:var(--bw) solid var(--ink);border-radius:22px;box-shadow:calc(6px * var(--dir)) 6px 0 var(--ink);transition:transform .14s ease,box-shadow .14s ease}
+.card:hover{transform:translate(calc(-3px * var(--dir)),-3px) rotate(calc(-.6deg * var(--dir)));box-shadow:calc(10px * var(--dir)) 10px 0 var(--ink)}
+.card-art{display:flex;justify-content:center;background:var(--kbg);border-bottom:var(--bw) solid var(--ink);border-radius:19px 19px 0 0;padding:14px 16px 8px}
+.card-art svg{width:100%;height:auto}
+.card-body{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:1;padding:16px 18px 20px}
+.card p{font-size:14.5px;line-height:1.5;color:var(--grey)}
+.pilltag{margin-top:auto;padding:3px 11px;border:2px solid var(--ink);border-radius:999px;background:var(--yellow);font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+html[lang="ar"] .pilltag{letter-spacing:0;font-size:13px}
+.card p + .pilltag{margin-top:auto}
+.card-body > p{margin-bottom:6px}
+.burst{position:absolute;top:-15px;inset-inline-end:-10px;padding:4px 14px;border:var(--bw) solid var(--ink);border-radius:999px;background:var(--red);color:#fff;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;box-shadow:calc(3px * var(--dir)) 3px 0 var(--ink);transform:rotate(calc(8deg * var(--dir)))}
+html[lang="ar"] .burst{letter-spacing:0;font-size:14px}
+.center{display:flex;justify-content:center;margin-top:52px}
+
+/* ---------- community, on green ---------- */
+.comm{background:var(--green);border-block:var(--bw) solid var(--ink)}
+.comm-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:56px;align-items:center}
+.mega{font-size:clamp(34px,5.6vw,74px);line-height:.98}
+html[lang="ar"] .mega{line-height:1.3}
+.hl-1{color:#fff}
+.hl-2{display:inline-block;background:var(--yellow);padding:.02em .16em;border:var(--bw) solid var(--ink);border-radius:.16em;transform:rotate(calc(-2.5deg * var(--dir)))}
+.comm .lede{font-size:19px;margin-top:26px;max-width:32em}
+.join{background:var(--white);border:var(--bw) solid var(--ink);border-radius:26px;padding:28px 26px 26px;box-shadow:calc(8px * var(--dir)) 8px 0 var(--ink);transform:rotate(calc(1.5deg * var(--dir)))}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats > div{display:flex;flex-direction:column-reverse;justify-content:flex-end;padding:14px 16px 12px;border:var(--bw) solid var(--ink);border-radius:16px;background:var(--yellow)}
+.stats > div + div{background:var(--paper)}
+.stats dd{font-size:46px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:10px}
+.stats dt{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+html[lang="ar"] .stats dt{letter-spacing:0;font-size:14px}
+html[lang="ar"] .stats dd{letter-spacing:0}
+.join p{font-weight:600;margin-block:18px 20px}
+.home{margin-top:84px;max-width:44em}
+.home h3{font-size:clamp(24px,3vw,34px);letter-spacing:-.025em}
+.home p{font-size:18px;font-weight:600;margin-top:10px}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:34px}
+.feats li{background:var(--white);border:var(--bw) solid var(--ink);border-radius:20px;padding:22px 22px 24px;box-shadow:calc(5px * var(--dir)) 5px 0 var(--ink)}
+.ico{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--yellow);border:var(--bw) solid var(--ink);font-size:21px;margin-bottom:16px}
+.feats li:nth-child(2) .ico{background:var(--red);color:#fff}
+.feats li:nth-child(3) .ico{background:var(--blue)}
+.feats p{font-size:15px;color:var(--grey);margin-top:8px}
+.values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:22px}
+.values li{background:var(--yellow);border:var(--bw) solid var(--ink);border-radius:18px;padding:18px 18px 20px}
+.values .ic{width:24px;height:24px;margin-bottom:10px}
+.values h3{font-size:16px}
+.values p{font-size:14px;line-height:1.5;margin-top:6px}
+
+/* ---------- guides ---------- */
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.res .card-art{padding:0;overflow:hidden}
+.res .card-body{padding:20px 22px 24px}
+.res h3{font-size:21px;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.go{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--yellow);transition:transform .14s ease}
+.go .ic{width:18px;height:18px}
+.card:hover .go{transform:translateX(calc(4px * var(--dir)))}
+.res p{font-size:15px}
+
+/* ---------- "not a political party" band ---------- */
+.notice{background:var(--ink);color:var(--paper)}
+.notice-in{display:flex;align-items:center;gap:24px;padding-block:28px}
+.badge{flex:none;display:inline-flex;align-items:center;gap:9px;padding:9px 16px;border-radius:12px;background:var(--yellow);color:var(--ink);font-size:14px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;transform:rotate(calc(-2deg * var(--dir)))}
+html[lang="ar"] .badge{letter-spacing:0;font-size:15.5px}
+.notice p{font-size:15px;line-height:1.6;color:#e9e3d6}
+
+/* ---------- questions ---------- */
+.asks{background:var(--yellow);border-bottom:var(--bw) solid var(--ink)}
+.faq-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px;align-items:start}
+.faq-grid .sec-head{margin-bottom:0}
+.faq-grid .sub{color:var(--ink);font-weight:600}
+.faq{display:grid;gap:14px}
+.faq details{background:var(--white);border:var(--bw) solid var(--ink);border-radius:18px;box-shadow:calc(4px * var(--dir)) 4px 0 var(--ink)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;font-size:17.5px;font-weight:800;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.pm{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--yellow);transition:transform .18s ease,background .18s ease}
+.pm .ic{width:17px;height:17px;stroke-width:3}
+.faq details[open] .pm{transform:rotate(45deg);background:var(--red);color:#fff}
+.faq details p{padding:0 20px 20px;color:var(--grey);max-width:60ch}
+
+/* ---------- closing call, on red ---------- */
+.end{background:var(--red);color:#fff;text-align:center;border-bottom:var(--bw) solid var(--ink);
+  background-image:radial-gradient(rgba(0,0,0,.13) 1.6px,transparent 1.6px);background-size:22px 22px}
+.end-in{display:flex;flex-direction:column;align-items:center;padding-block:96px}
+.end .mark{width:64px;height:64px;margin-bottom:26px;transform:rotate(-8deg)}
+.end .mark svg{width:38px;height:38px}
+.end h2{font-size:clamp(34px,6.4vw,84px);max-width:11em}
+.end p{font-size:19px;font-weight:600;margin-block:18px 34px;max-width:34em;text-wrap:balance}
+
+/* ---------- footer ---------- */
+.foot{background:var(--ink);color:var(--paper);padding-block:60px 34px}
+.foot-top{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:40px}
+.foot .brand{color:var(--yellow)}
+.foot .mark{background:var(--yellow);color:var(--ink)}
+.foot-brand p{color:#bdb7aa;font-size:14.5px;margin-top:14px;max-width:28ch}
+.foot h3{font-size:13px;letter-spacing:.1em;color:var(--yellow);margin-bottom:14px}
+html[lang="ar"] .foot h3{letter-spacing:0;font-size:15px}
+.foot-col a{display:block;padding:6px 0;font-size:15px;font-weight:600}
+.foot-col a:hover{color:var(--yellow)}
+.foot-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 32px;margin-top:46px;padding-top:24px;border-top:2px solid #333;font-size:13.5px;color:#bdb7aa}
+
+/* ---------- tablets ---------- */
+@media (max-width:1020px){
+  .games{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .comm-top{grid-template-columns:1fr;gap:44px}
+  .join{max-width:440px}
+  .values{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .faq-grid{grid-template-columns:1fr;gap:36px}
+  .foot-top{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .foot-brand{grid-column:1/-1}
+}
+/* ---------- phone menu from here down ---------- */
+@media (max-width:900px){
+  .nav-in{height:68px;gap:10px}
+  .nav-tools{margin-inline-start:auto;gap:8px}
+  .nav-tools .btn{display:none}
+  .nav-toggle{display:inline-flex}
+  .nav-links{position:absolute;inset-inline:0;top:100%;display:none;flex-direction:column;align-items:stretch;gap:0;margin:0;padding:6px 20px 24px;background:var(--yellow);border-bottom:var(--bw) solid var(--ink);box-shadow:0 26px 0 -20px var(--ink),0 40px 50px -20px rgba(0,0,0,.4)}
+  .nav-links.open{display:flex}
+  .nav-links a:not(.btn){padding:15px 4px;border-radius:0;border-bottom:2px solid var(--ink);font-size:18px;letter-spacing:.02em}
+  .nav-links a:not(.btn):hover{background:transparent;color:var(--ink)}
+  html[lang="ar"] .nav-links a:not(.btn){font-size:19px}
+  .nav-links .nav-cta{display:inline-flex;margin-top:20px;min-height:58px;font-size:17px}
+  .hero-in{padding-block:52px 60px}
+  .stickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%;max-width:560px;margin-top:44px}
+  .st{position:static;width:auto;padding:6px;border-radius:14px;box-shadow:calc(4px * var(--dir)) 4px 0 var(--ink)}
+  .st:nth-child(odd){--rot:-4deg}
+  .st:nth-child(even){--rot:4deg}
+  .feats{grid-template-columns:1fr}
+  .res{grid-template-columns:1fr;max-width:520px}
+}
+/* ---------- phones ---------- */
+@media (max-width:720px){
+  body{font-size:16px}
+  .sec{padding-block:64px}
+  .sec-head{margin-bottom:34px}
+  .sub{font-size:16.5px}
+  .chip{font-size:13.5px;margin-bottom:22px}
+  .actions{width:100%}
+  .actions .btn{flex:1 1 100%}
+  .track span{font-size:15px;padding:11px 11px;gap:11px}
+  .games{grid-template-columns:1fr;gap:22px}
+  .card-art{padding:12px 16px 8px}
+  .card-art svg{width:auto;height:132px;max-width:100%}
+  .res .card-art svg{width:100%;height:auto}
+  .center{margin-top:38px}
+  .center .btn{width:100%}
+  .join{transform:none;padding:20px 18px 20px}
+  .stats dd{font-size:40px}
+  .home{margin-top:60px}
+  .notice-in{flex-direction:column;align-items:flex-start;gap:14px;padding-block:28px}
+  .faq summary{font-size:16.5px;padding:16px}
+  .faq details p{padding:0 16px 18px}
+  .end-in{padding-block:68px}
+  .end p{font-size:17px}
+  .end .btn{width:100%}
+  .foot{padding-top:50px}
+  .foot-top{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 24px}
+}
+@media (max-width:440px){
+  .values{grid-template-columns:1fr}
+  .values li{display:grid;grid-template-columns:24px 1fr;column-gap:14px;padding:16px}
+  .values .ic{grid-row:span 2;margin:1px 0 0}
+  .values p{grid-column:2}
+  .brand{font-size:15px;gap:9px}
+  html[lang="ar"] .brand{font-size:17px}
+  .mark{width:36px;height:36px}
+  .lang{padding:0 11px}
+  .lang .ic{display:none}
+}
+/* very small phones */
+@media (max-width:359px){
+  .wrap{padding-inline:16px}
+  .nav-in{gap:8px}
+  .brand{font-size:13.5px;gap:8px;min-width:0}
+  html[lang="ar"] .brand{font-size:15.5px}
+  .brand span{overflow:hidden;text-overflow:ellipsis}
+  .mark{width:32px;height:32px}
+  .mark svg{width:19px;height:19px}
+  .mega{font-size:29px}
+  .nav-tools{gap:6px}
+  .lang{padding:0 9px;font-size:13.5px;min-height:40px}
+  .nav-toggle{width:40px;height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;scroll-behavior:auto!important}
+  .track{animation:none;width:auto;flex-wrap:wrap;justify-content:center}
+  .track span[data-copy]{display:none}
+}
+</style>
+</head>
+<body data-sample="c">
+<!--@sprite-->
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+<symbol id="art-ttt" viewBox="0 0 200 150"><path class="sm" stroke-width="5" d="M82 22v106M118 22v106M47 57h106M47 93h106"/><path class="s2" stroke-width="8" d="M54 29l20 20M74 29l-20 20"/><path class="s2" stroke-width="8" d="M90 65l20 20M110 65l-20 20"/><path class="s2" stroke-width="8" d="M126 101l20 20M146 101l-20 20"/><circle cx="100" cy="39" r="10.5" class="s1" stroke-width="8"/><circle cx="64" cy="111" r="10.5" class="s1" stroke-width="8"/></symbol>
+<symbol id="art-c4" viewBox="0 0 200 150"><rect x="28" y="14" width="144" height="122" rx="12" class="ab"/><path class="ah" d="M35.8 28.5a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM35.8 47.1a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM35.8 65.7a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM35.8 84.3a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM35.8 102.9a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM35.8 121.5a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM54.8 28.5a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM54.8 47.1a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM54.8 65.7a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM54.8 84.3a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM54.8 102.9a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM73.8 28.5a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM73.8 47.1a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM73.8 65.7a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM73.8 84.3a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM92.8 28.5a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM92.8 47.1a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM92.8 65.7a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM111.8 28.5a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM111.8 47.1a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM130.8 28.5a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM130.8 47.1a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM130.8 65.7a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM130.8 84.3a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM130.8 102.9a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM149.8 28.5a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM149.8 47.1a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM149.8 65.7a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM149.8 84.3a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM149.8 102.9a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0zM149.8 121.5a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0-14.4 0z"/><circle cx="62" cy="121.5" r="7.2" class="a1"/><circle cx="62" cy="121.5" r="2.6" class="ap"/><circle cx="81" cy="102.9" r="7.2" class="a1"/><circle cx="81" cy="102.9" r="2.6" class="ap"/><circle cx="81" cy="121.5" r="7.2" class="a2"/><circle cx="100" cy="84.3" r="7.2" class="a1"/><circle cx="100" cy="84.3" r="2.6" class="ap"/><circle cx="100" cy="102.9" r="7.2" class="a2"/><circle cx="100" cy="121.5" r="7.2" class="a1"/><circle cx="119" cy="65.7" r="7.2" class="a1"/><circle cx="119" cy="65.7" r="2.6" class="ap"/><circle cx="119" cy="84.3" r="7.2" class="a2"/><circle cx="119" cy="102.9" r="7.2" class="a1"/><circle cx="119" cy="121.5" r="7.2" class="a2"/><circle cx="138" cy="121.5" r="7.2" class="a2"/></symbol>
+<symbol id="art-chess" viewBox="0 0 200 150"><rect x="12" y="120" width="22" height="20" class="ab"/><rect x="34" y="120" width="22" height="20" class="ab2"/><rect x="56" y="120" width="22" height="20" class="ab"/><rect x="78" y="120" width="22" height="20" class="ab2"/><rect x="100" y="120" width="22" height="20" class="ab"/><rect x="122" y="120" width="22" height="20" class="ab2"/><rect x="144" y="120" width="22" height="20" class="ab"/><rect x="166" y="120" width="22" height="20" class="ab2"/><g class="a1"><rect x="14" y="112" width="40" height="8" rx="3"/><path d="M20 112L23 70h22L48 112z"/><rect x="18" y="63" width="32" height="9" rx="2"/><rect x="18" y="54" width="9" height="12" rx="1.5"/><rect x="29.5" y="54" width="9" height="12" rx="1.5"/><rect x="41" y="54" width="9" height="12" rx="1.5"/></g><g class="ap"><rect x="58" y="112" width="44" height="8" rx="3"/><path d="M63 112C63 90 73 80 72 60h16C87 80 97 90 97 112z"/><rect x="67" y="54" width="26" height="6.5" rx="3"/><path d="M71 54L66 36h28L89 54z"/><rect x="77.5" y="19" width="5" height="17" rx="1"/><rect x="72.5" y="23.5" width="15" height="5" rx="1"/></g><g class="a1"><rect x="106" y="112" width="40" height="8" rx="3"/><path d="M113 112C113 94 127 88 124 75L111 83L105 74L117 54L117 42L125 49C141 52 146 80 141 112z"/></g><circle cx="120" cy="61" r="2.2" class="ah"/><g class="ap"><rect x="154" y="112" width="32" height="8" rx="3"/><path d="M159 112L164.5 86h11L181 112z"/><rect x="160" y="82" width="20" height="5" rx="2.5"/><circle cx="170" cy="73" r="9.5"/></g></symbol>
+<symbol id="art-checkers" viewBox="0 0 200 150"><rect x="35" y="10" width="130" height="130" rx="9" class="am"/><rect x="40" y="15" width="30" height="30" class="ab2"/><rect x="70" y="15" width="30" height="30" class="ab"/><rect x="100" y="15" width="30" height="30" class="ab2"/><rect x="130" y="15" width="30" height="30" class="ab"/><rect x="40" y="45" width="30" height="30" class="ab"/><rect x="70" y="45" width="30" height="30" class="ab2"/><rect x="100" y="45" width="30" height="30" class="ab"/><rect x="130" y="45" width="30" height="30" class="ab2"/><rect x="40" y="75" width="30" height="30" class="ab2"/><rect x="70" y="75" width="30" height="30" class="ab"/><rect x="100" y="75" width="30" height="30" class="ab2"/><rect x="130" y="75" width="30" height="30" class="ab"/><rect x="40" y="105" width="30" height="30" class="ab"/><rect x="70" y="105" width="30" height="30" class="ab2"/><rect x="100" y="105" width="30" height="30" class="ab"/><rect x="130" y="105" width="30" height="30" class="ab2"/><circle cx="85" cy="30" r="11.5" class="a2"/><circle cx="85" cy="30" r="7.6" class="sp" stroke-width="1.6" opacity=".45"/><circle cx="145" cy="30" r="11.5" class="a2"/><circle cx="145" cy="30" r="7.6" class="sp" stroke-width="1.6" opacity=".45"/><circle cx="115" cy="60" r="11.5" class="a2"/><circle cx="115" cy="60" r="7.6" class="sp" stroke-width="1.6" opacity=".45"/><circle cx="55" cy="120" r="11.5" class="a1"/><circle cx="55" cy="120" r="7.6" class="sp" stroke-width="1.6" opacity=".45"/><circle cx="115" cy="120" r="11.5" class="a1"/><circle cx="115" cy="120" r="7.6" class="sp" stroke-width="1.6" opacity=".45"/><circle cx="85" cy="90" r="11.5" class="a1"/><circle cx="85" cy="90" r="7.6" class="sp" stroke-width="1.6" opacity=".45"/><circle cx="55" cy="60" r="11.5" class="a1"/><circle cx="55" cy="60" r="7.6" class="sp" stroke-width="1.6" opacity=".45"/><path class="ap" d="M48.5 64.5L47.5 56L51.6 59.5L55 54.5L58.4 59.5L62.5 56L61.5 64.5z"/></symbol>
+<symbol id="art-trivia" viewBox="0 0 200 150"><polygon class="a1" points="26.25,41.68 33.47,45.89 80.37,26 88.98,52.75 50.28,69.81 67.09,93.33 58.64,104.99 46.09,108.03 34.7,124 16,120.08 23.38,83.82 25.84,63.73"/><circle cx="32.5" cy="59.5" r="3.6" class="ap"/><circle cx="32.5" cy="59.5" r="7.4" class="sp" stroke-width="1.6" opacity=".6"/><circle cx="164" cy="30" r="16" class="a2"/><path class="sp" stroke-width="4.2" d="M158.5 26.5a5.6 5.6 0 1 1 8.6 4.7c-1.9 1.2-3 2.2-3 4.6"/><circle cx="164" cy="41.2" r="2.5" class="ap"/><rect x="110" y="56" width="74" height="21" rx="10.5" class="ab"/><circle cx="123" cy="66.5" r="4" class="sm" stroke-width="2"/><rect x="134" y="64" width="36" height="5" rx="2.5" class="am"/><rect x="110" y="83" width="74" height="21" rx="10.5" class="a1"/><path class="sp" stroke-width="3.4" d="M121 93.5l4.5 4.5l8.5-9"/><rect x="140" y="91" width="30" height="5" rx="2.5" class="ap" opacity=".85"/><rect x="110" y="110" width="74" height="21" rx="10.5" class="ab"/><circle cx="123" cy="120.5" r="4" class="sm" stroke-width="2"/><rect x="134" y="118" width="28" height="5" rx="2.5" class="am"/></symbol>
+<symbol id="art-draw" viewBox="0 0 200 150"><g transform="rotate(-4 84 68)"><rect x="22" y="16" width="124" height="104" rx="9" class="ap"/><path class="sk" stroke-width="4.2" d="M36 100L62 62L78 84L99 50L134 100"/><path class="s1" stroke-width="4.2" d="M34 108q12-7 24 0t24 0t24 0t24 0"/><circle cx="122" cy="40" r="8.5" class="s3" stroke-width="4.2"/><path class="s3" stroke-width="3.6" d="M122 23v-3M136 30l2.5-2M139 42h3M108 30l-2.5-2"/></g><g transform="translate(132 97) rotate(34)"><path class="ap" d="M-7.5-17h15L0 0z"/><path class="ak" d="M-2.9-6.6h5.8L0 0z"/><rect x="-7.5" y="-78" width="15" height="61" class="a3"/><rect x="-7.5" y="-86" width="15" height="8" class="am"/><rect x="-7.5" y="-97" width="15" height="12" rx="4" class="a2"/></g><path class="a1" d="M120 106h50a13 13 0 0 1 13 13v2a13 13 0 0 1-13 13h-38l-10 9v-9h-2a13 13 0 0 1-13-13v-2a13 13 0 0 1 13-13z"/><circle cx="132" cy="120" r="3.4" class="ap"/><circle cx="145" cy="120" r="3.4" class="ap"/><circle cx="158" cy="120" r="3.4" class="ap"/></symbol>
+<symbol id="art-mono" viewBox="0 0 200 150"><rect x="16" y="12" width="126" height="126" rx="10" class="ap"/><rect x="38" y="34" width="82" height="82" rx="3" class="ab"/><rect x="38.8" y="27.5" width="18.9" height="6.5" rx="1" class="a1"/><rect x="59.3" y="27.5" width="18.9" height="6.5" rx="1" class="a2"/><rect x="79.8" y="27.5" width="18.9" height="6.5" rx="1" class="a3"/><rect x="100.3" y="27.5" width="18.9" height="6.5" rx="1" class="a2"/><rect x="120" y="34.8" width="6.5" height="18.9" rx="1" class="a3"/><rect x="120" y="55.3" width="6.5" height="18.9" rx="1" class="a1"/><rect x="120" y="75.8" width="6.5" height="18.9" rx="1" class="a2"/><rect x="120" y="96.3" width="6.5" height="18.9" rx="1" class="a1"/><rect x="38.8" y="116" width="18.9" height="6.5" rx="1" class="a1"/><rect x="59.3" y="116" width="18.9" height="6.5" rx="1" class="a3"/><rect x="79.8" y="116" width="18.9" height="6.5" rx="1" class="a2"/><rect x="100.3" y="116" width="18.9" height="6.5" rx="1" class="a3"/><rect x="31.5" y="34.8" width="6.5" height="18.9" rx="1" class="a3"/><rect x="31.5" y="55.3" width="6.5" height="18.9" rx="1" class="a1"/><rect x="31.5" y="75.8" width="6.5" height="18.9" rx="1" class="a1"/><rect x="31.5" y="96.3" width="6.5" height="18.9" rx="1" class="a2"/><path class="sk" stroke-width="1" opacity=".28" d="M38 14v20M38 116v20M18 34h20M120 34h20M58.5 14v20M58.5 116v20M18 54.5h20M120 54.5h20M79 14v20M79 116v20M18 75h20M120 75h20M99.5 14v20M99.5 116v20M18 95.5h20M120 95.5h20M120 14v20M120 116v20M18 116h20M120 116h20"/><polygon class="a3" points="79,56 82.79,67.13 93.85,63.15 87.52,73.06 97.52,79.23 85.83,80.45 87.24,92.12 79,83.74 70.76,92.12 72.17,80.45 60.48,79.23 70.48,73.06 64.15,63.15 75.21,67.13"/><path class="a1" d="M60 26v-7l4.5 -4.5l4.5 4.5v7z"/><path class="a1" d="M69.5 26v-7l4.5 -4.5l4.5 4.5v7z"/><path class="a2" d="M103.5 26v-8l6 -6l6 6v8z"/><path class="s2" stroke-width="3" d="M125 127h-11m4.5-4.500l-4.5 4.500l4.5 4.5"/><g transform="translate(156 106) rotate(-12)"><rect x="-15.5" y="-13.5" width="34" height="34" rx="8" class="ak" opacity=".28"/><rect x="-17" y="-17" width="34" height="34" rx="8" class="ap"/><rect x="-17" y="-17" width="34" height="34" rx="8" class="sk" stroke-width="1.6" opacity=".35"/><circle cx="-8" cy="-8" r="3.1" class="ak"/><circle cx="8" cy="-8" r="3.1" class="ak"/><circle cx="0" cy="0" r="3.1" class="ak"/><circle cx="-8" cy="8" r="3.1" class="ak"/><circle cx="8" cy="8" r="3.1" class="ak"/></g><g transform="translate(176 64) rotate(14)"><rect x="-15.5" y="-13.5" width="34" height="34" rx="8" class="ak" opacity=".28"/><rect x="-17" y="-17" width="34" height="34" rx="8" class="ap"/><rect x="-17" y="-17" width="34" height="34" rx="8" class="sk" stroke-width="1.6" opacity=".35"/><circle cx="-8" cy="-8" r="3.1" class="ak"/><circle cx="0" cy="0" r="3.1" class="ak"/><circle cx="8" cy="8" r="3.1" class="ak"/></g></symbol>
+<symbol id="art-mundass" viewBox="0 0 200 150"><path class="a3" d="M160 14a15 15 0 1 0 15 15a11.5 11.5 0 1 1-15-15z"/><path class="ap" opacity=".8" d="M118 15l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 3.5l-1.5 -3.5l-3.5 -1.5l3.5 -1.5z"/><path class="ap" opacity=".8" d="M28 26l1.2 2.8l2.8 1.2l-2.8 1.2l-1.2 2.8l-1.2 -2.8l-2.8 -1.2l2.8 -1.2z"/><path class="ap" opacity=".8" d="M84 11l0.9 2.1l2.1 0.9l-2.1 0.9l-0.9 2.1l-0.9 -2.1l-2.1 -0.9l2.1 -0.9z"/><rect x="0" y="118" width="200" height="32" class="am"/><rect x="12" y="66" width="46" height="52" rx="2" class="ab"/><rect x="9" y="62" width="52" height="6" rx="2" class="ab"/><rect x="20" y="78" width="11" height="13" rx="1.5" class="a3"/><rect x="39" y="78" width="11" height="13" rx="1.5" class="ah"/><rect x="29" y="100" width="12" height="18" rx="1.5" class="ah"/><rect x="38" y="48" width="15" height="11" rx="3" class="ap"/><path class="sp" stroke-width="2" d="M41 59v3M50 59v3"/><rect x="62" y="46" width="52" height="72" rx="2" class="ab2"/><rect x="59" y="42" width="58" height="6" rx="2" class="ab2"/><rect x="70" y="58" width="11" height="13" rx="1.5" class="ah"/><rect x="94" y="58" width="11" height="13" rx="1.5" class="a3"/><rect x="70" y="82" width="11" height="13" rx="1.5" class="a3"/><rect x="94" y="82" width="11" height="13" rx="1.5" class="ah"/><path class="sp" stroke-width="2.4" d="M70 41a9 9 0 0 1 14-7"/><path class="sp" stroke-width="2" d="M77 42l3-5"/><rect x="118" y="74" width="42" height="44" rx="2" class="ab"/><rect x="115" y="70" width="48" height="6" rx="2" class="ab"/><path class="ak" d="M130 118V98a9 9 0 0 1 18 0v20z"/><circle cx="135.5" cy="101" r="2.3" class="a2"/><circle cx="142.5" cy="101" r="2.3" class="a2"/><rect x="164" y="56" width="30" height="62" rx="2" class="ab2"/><rect x="161" y="52" width="36" height="6" rx="2" class="ab2"/><rect x="173" y="66" width="11" height="13" rx="1.5" class="a3"/><rect x="173" y="90" width="11" height="13" rx="1.5" class="ah"/><rect x="170" y="39" width="14" height="10" rx="3" class="ap"/><path class="sp" stroke-width="2" d="M173 49v3M181 49v3"/><circle cx="30" cy="110" r="7.5" class="ap"/><path class="ap" d="M19 146v-15a11 11 0 0 1 22 0v15z"/><circle cx="62" cy="110" r="7.5" class="a1"/><path class="a1" d="M51 146v-15a11 11 0 0 1 22 0v15z"/><circle cx="94" cy="110" r="7.5" class="ap"/><path class="ap" d="M83 146v-15a11 11 0 0 1 22 0v15z"/></symbol>
+<symbol id="art-tourism" viewBox="0 0 200 150"><rect x="0" y="130" width="200" height="20" class="ab2"/><rect x="64" y="84" width="72" height="44" class="am"/><rect x="64" y="34" width="72" height="24" class="am"/><rect x="56" y="126" width="88" height="6" rx="1" class="a3"/><rect x="65" y="84" width="8" height="42" rx="1" class="a3"/><rect x="79" y="84" width="8" height="42" rx="1" class="a3"/><rect x="113" y="84" width="8" height="42" rx="1" class="a3"/><rect x="127" y="84" width="8" height="42" rx="1" class="a3"/><path class="ak" d="M93 126V104a7 7 0 0 1 14 0v22z"/><rect x="61" y="77" width="78" height="7" rx="1" class="a3"/><polygon class="a3" points="65,77 135,77 100,61"/><rect x="61" y="56" width="78" height="5" rx="1" class="a3"/><rect x="64" y="38" width="5" height="18" class="a3"/><rect x="76" y="38" width="5" height="18" class="a3"/><rect x="119" y="38" width="5" height="18" class="a3"/><rect x="131" y="38" width="5" height="18" class="a3"/><polygon class="a3" points="62,38 83,38 83,27"/><polygon class="a3" points="138,38 117,38 117,27"/><rect x="90" y="34" width="4" height="22" class="a3"/><rect x="98" y="34" width="4" height="22" class="a3"/><rect x="106" y="34" width="4" height="22" class="a3"/><rect x="88" y="30" width="24" height="4" rx="1" class="a3"/><path class="a3" d="M88 30Q100 12 112 30z"/><circle cx="100" cy="13.5" r="3.2" class="a3"/><path class="ab" d="M0 0H76C62 26 70 54 56 84C48 104 58 128 46 150H0z"/><path class="ab" d="M200 0H124C138 26 130 54 144 84C152 104 142 128 154 150H200z"/><path class="sm" stroke-width="2.4" opacity=".55" d="M0 34C18 30 34 40 58 30M0 74C20 68 34 80 52 72M0 112C16 108 30 118 50 110M200 46C182 42 166 52 142 42M200 90C180 84 166 96 150 88M200 126C186 122 170 132 152 124"/></symbol>
+<symbol id="art-services" viewBox="0 0 200 150"><rect x="30" y="16" width="88" height="116" rx="9" class="ap"/><rect x="43" y="32" width="40" height="7" rx="3.5" class="a1"/><rect x="43" y="48" width="62" height="5" rx="2.5" class="am"/><rect x="43" y="60" width="52" height="5" rx="2.5" class="am"/><rect x="43" y="72" width="62" height="5" rx="2.5" class="am"/><rect x="43" y="84" width="34" height="5" rx="2.5" class="am"/><path class="sk" stroke-width="2.6" d="M43 116q5-12 10-2t10-3t10 0"/><g transform="rotate(9 142 88)"><rect x="108" y="44" width="68" height="92" rx="8" class="a1"/><circle cx="142" cy="80" r="15" class="s3" stroke-width="2.4"/><polygon class="a3" points="142,70.5 143.9,76.06 149.43,74.08 146.26,79.03 151.26,82.11 145.42,82.72 146.12,88.56 142,84.37 137.88,88.56 138.58,82.72 132.74,82.11 137.74,79.03 134.57,74.08 140.1,76.06"/><rect x="124" y="106" width="36" height="5" rx="2.5" class="ap" opacity=".8"/><rect x="130" y="117" width="24" height="5" rx="2.5" class="ap" opacity=".55"/></g><circle cx="92" cy="106" r="15" class="s2" stroke-width="3"/><path class="s2" stroke-width="3" d="M85 106l5 5l9-10"/></symbol>
+<symbol id="art-emergency" viewBox="0 0 200 150"><path class="s2" stroke-width="4" opacity=".9" d="M50 42q-11 15 0 30M150 42q11 15 0 30"/><path class="s2" stroke-width="4" opacity=".45" d="M37 32q-18 25 0 50M163 32q18 25 0 50"/><rect x="64" y="10" width="72" height="130" rx="14" class="ab"/><rect x="70" y="20" width="60" height="100" rx="7" class="ap"/><text x="100" y="58" text-anchor="middle" direction="ltr" class="a2" style="font-weight:800;font-size:27px;letter-spacing:.5px">911</text><circle cx="100" cy="90" r="16" class="a1"/><path class="ap" transform="translate(91 81) scale(.75)" d="M22 16.900v3a2 2 0 0 1-2.2 2a19.8 19.8 0 0 1-8.6-3a19.5 19.5 0 0 1-6-6a19.8 19.8 0 0 1-3-8.600A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.700c.1 1 .4 1.9.7 2.800a2 2 0 0 1-.5 2.100L8.1 9.900a16 16 0 0 0 6 6l1.3-1.300a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/><rect x="89" y="127" width="22" height="4" rx="2" class="am"/></symbol>
+<symbol id="art-treasury" viewBox="54 8 92 126"><rect x="64" y="84" width="72" height="44" class="am"/><rect x="64" y="34" width="72" height="24" class="am"/><rect x="56" y="126" width="88" height="6" rx="1" class="a3"/><rect x="65" y="84" width="8" height="42" rx="1" class="a3"/><rect x="79" y="84" width="8" height="42" rx="1" class="a3"/><rect x="113" y="84" width="8" height="42" rx="1" class="a3"/><rect x="127" y="84" width="8" height="42" rx="1" class="a3"/><path class="ak" d="M93 126V104a7 7 0 0 1 14 0v22z"/><rect x="61" y="77" width="78" height="7" rx="1" class="a3"/><polygon class="a3" points="65,77 135,77 100,61"/><rect x="61" y="56" width="78" height="5" rx="1" class="a3"/><rect x="64" y="38" width="5" height="18" class="a3"/><rect x="76" y="38" width="5" height="18" class="a3"/><rect x="119" y="38" width="5" height="18" class="a3"/><rect x="131" y="38" width="5" height="18" class="a3"/><polygon class="a3" points="62,38 83,38 83,27"/><polygon class="a3" points="138,38 117,38 117,27"/><rect x="90" y="34" width="4" height="22" class="a3"/><rect x="98" y="34" width="4" height="22" class="a3"/><rect x="106" y="34" width="4" height="22" class="a3"/><rect x="88" y="30" width="24" height="4" rx="1" class="a3"/><path class="a3" d="M88 30Q100 12 112 30z"/><circle cx="100" cy="13.5" r="3.2" class="a3"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7.5 3h9A4.5 4.5 0 0 1 21 7.500v6a4.5 4.5 0 0 1-4.5 4.500H12l-4.4 3.700a.6.6 0 0 1-1-.46V18A4.5 4.5 0 0 1 3 13.500v-6A4.5 4.5 0 0 1 7.5 3zM9.2 8.700a1.7 1.7 0 1 0 0 3.400a1.7 1.7 0 0 0 0-3.400zm5.6 0a1.7 1.7 0 1 0 0 3.400a1.7 1.7 0 0 0 0-3.400z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.900M16 3.100a4 4 0 0 1 0 7.8"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 6.600a5.5 5.5 0 0 0-7.8 0L12 7.700l-1-1.100a5.5 5.5 0 1 0-7.8 7.800L12 22l8.8-7.600a5.5 5.5 0 0 0 0-7.800z"/></symbol>
+<symbol id="i-pad" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M7 12h4M9 10v4M15.5 13h.01M18 11h.01"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9zM13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-star7" viewBox="0 0 24 24"><polygon fill="currentColor" stroke="none" points="12,1.4 14.2,7.84 20.6,5.54 16.93,11.27 22.72,14.85 15.96,15.55 16.77,22.31 12,17.46 7.23,22.31 8.04,15.55 1.28,14.85 7.07,11.27 3.4,5.54 9.8,7.84"/></symbol>
+<symbol id="flag" viewBox="0 0 36 36"><rect width="36" height="12" fill="#101010"/><rect y="12" width="36" height="12" fill="#fff"/><rect y="24" width="36" height="12" fill="#18a361"/><path d="M0 0l19 18L0 36z" fill="#e4002b"/><polygon fill="#fff" points="6.6,14.1 7.38,16.38 9.65,15.57 8.35,17.6 10.4,18.87 8,19.12 8.29,21.51 6.6,19.79 4.91,21.51 5.2,19.12 2.8,18.87 4.85,17.6 3.55,15.57 5.82,16.38"/></symbol>
+</svg>
+<!--@/sprite-->
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg></span><span data-t="brand"></span></a>
+    <nav class="nav-links" data-menu aria-label="Main">
+      <a href="#games" data-t="nav.games"></a>
+      <a href="#community" data-t="nav.community"></a>
+      <a href="#explore" data-t="nav.explore"></a>
+      <a href="#" data-t="nav.shop"></a>
+      <a href="#faq" data-t="nav.faq"></a>
+      <a class="btn btn-red nav-cta" href="#" data-t="nav.signin"></a>
+    </nav>
+    <div class="nav-tools">
+      <button class="lang" type="button" data-lang-toggle data-ta="lang.label"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg><span data-t="lang.other"></span></button>
+      <a class="btn btn-red" href="#" data-t="nav.signin"></a>
+      <button class="nav-toggle" type="button" data-menu-btn aria-expanded="false" data-ta="nav.menu">
+        <svg class="ic i-open" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"/></svg>
+        <svg class="ic i-close" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="top">
+    <div class="wrap hero-in">
+      <p class="chip"><span class="dot"></span><span><b data-t="num.online"></b> <span data-t="stat.online"></span></span><i>·</i><span><b data-t="num.members"></b> <span data-t="stat.members"></span></span></p>
+      <h1 data-t="games.h2"></h1>
+      <p class="lede" data-t="games.sub"></p>
+      <div class="actions">
+        <a class="btn btn-red btn-lg" href="#"><span data-t="cta.play"></span><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-lg" href="#"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span data-t="cta.join"></span></a>
+      </div>
+      <div class="stickers" aria-hidden="true">
+        <figure class="st st1 k-red"><svg viewBox="0 0 200 150"><use href="#art-chess"/></svg></figure>
+        <figure class="st st2 k-ink"><svg viewBox="0 0 200 150"><use href="#art-mundass"/></svg></figure>
+        <figure class="st st3 k-green"><svg viewBox="0 0 200 150"><use href="#art-draw"/></svg></figure>
+        <figure class="st st4 k-blue"><svg viewBox="0 0 200 150"><use href="#art-mono"/></svg></figure>
+      </div>
+    </div>
+    <div class="ticker" aria-hidden="true">
+      <div class="track">
+        <span><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.ttt.n"></span></span>
+        <span><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.c4.n"></span></span>
+        <span><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.chess.n"></span></span>
+        <span><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.checkers.n"></span></span>
+        <span><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.trivia.n"></span></span>
+        <span><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.draw.n"></span></span>
+        <span><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.mono.n"></span></span>
+        <span><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.mundass.n"></span></span>
+        <span data-copy><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.ttt.n"></span></span>
+        <span data-copy><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.c4.n"></span></span>
+        <span data-copy><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.chess.n"></span></span>
+        <span data-copy><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.checkers.n"></span></span>
+        <span data-copy><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.trivia.n"></span></span>
+        <span data-copy><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.draw.n"></span></span>
+        <span data-copy><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.mono.n"></span></span>
+        <span data-copy><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg><span data-t="g.mundass.n"></span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="games">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="label" data-t="games.eyebrow"></p>
+        <h2 data-t="games.cta"></h2>
+      </header>
+      <div class="games">
+        <article class="card"><div class="card-art k-ink"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-mundass"/></svg></div><div class="card-body"><h3 data-t="g.mundass.n"></h3><p data-t="g.mundass.d"></p><span class="pilltag" data-t="tag.16p"></span></div><span class="burst" data-t="tag.new"></span></article>
+        <article class="card"><div class="card-art k-yellow"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-mono"/></svg></div><div class="card-body"><h3 data-t="g.mono.n"></h3><p data-t="g.mono.d"></p><span class="pilltag" data-t="tag.8p"></span></div></article>
+        <article class="card"><div class="card-art k-green"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-draw"/></svg></div><div class="card-body"><h3 data-t="g.draw.n"></h3><p data-t="g.draw.d"></p><span class="pilltag" data-t="tag.party"></span></div></article>
+        <article class="card"><div class="card-art k-red"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-chess"/></svg></div><div class="card-body"><h3 data-t="g.chess.n"></h3><p data-t="g.chess.d"></p><span class="pilltag" data-t="tag.2p"></span></div></article>
+        <article class="card"><div class="card-art k-blue"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-trivia"/></svg></div><div class="card-body"><h3 data-t="g.trivia.n"></h3><p data-t="g.trivia.d"></p><span class="pilltag" data-t="tag.2p"></span></div></article>
+        <article class="card"><div class="card-art k-yellow"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-checkers"/></svg></div><div class="card-body"><h3 data-t="g.checkers.n"></h3><p data-t="g.checkers.d"></p><span class="pilltag" data-t="tag.2p"></span></div></article>
+        <article class="card"><div class="card-art k-green"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-c4"/></svg></div><div class="card-body"><h3 data-t="g.c4.n"></h3><p data-t="g.c4.d"></p><span class="pilltag" data-t="tag.2p"></span></div></article>
+        <article class="card"><div class="card-art k-red"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-ttt"/></svg></div><div class="card-body"><h3 data-t="g.ttt.n"></h3><p data-t="g.ttt.d"></p><span class="pilltag" data-t="tag.2p"></span></div></article>
+      </div>
+      <div class="center"><a class="btn btn-red btn-lg" href="#"><span data-t="cta.play"></span><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+    </div>
+  </section>
+
+  <section class="sec comm" id="community">
+    <div class="wrap">
+      <div class="comm-top">
+        <div>
+          <p class="label" data-t="hero.pill"></p>
+          <h2 class="mega" data-th="hero.h1"></h2>
+          <p class="lede" data-t="hero.lede"></p>
+        </div>
+        <aside class="join">
+          <dl class="stats">
+            <div><dt data-t="stat.members"></dt><dd data-t="num.members"></dd></div>
+            <div><dt data-t="stat.online"></dt><dd><span class="dot"></span><span data-t="num.online"></span></dd></div>
+          </dl>
+          <p data-t="disc.card"></p>
+          <a class="btn btn-ink btn-lg btn-block" href="#"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span data-t="cta.join"></span></a>
+        </aside>
+      </div>
+      <div class="home">
+        <h3 data-t="comm.h2"></h3>
+        <p data-t="comm.sub"></p>
+      </div>
+      <ul class="feats">
+        <li><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg></span><h3 data-t="comm.c1h"></h3><p data-t="comm.c1p"></p></li>
+        <li><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg></span><h3 data-t="comm.c2h"></h3><p data-t="comm.c2p"></p></li>
+        <li><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pad"/></svg></span><h3 data-t="comm.c3h"></h3><p data-t="comm.c3p"></p></li>
+      </ul>
+      <ul class="values">
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg><h3 data-t="val.h1"></h3><p data-t="val.p1"></p></li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg><h3 data-t="val.h2"></h3><p data-t="val.p2"></p></li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg><h3 data-t="val.h3"></h3><p data-t="val.p3"></p></li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg><h3 data-t="val.h4"></h3><p data-t="val.p4"></p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="explore">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="label" data-t="res.eyebrow"></p>
+        <h2 data-t="res.h2"></h2>
+        <p class="sub" data-t="res.sub"></p>
+      </header>
+      <div class="res">
+        <a class="card" href="#">
+          <div class="card-art k-blue" style="--ab:#131313;--ab2:#ffe7a8;--a3:#ffd131;--am:#c98a00"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-tourism"/></svg></div>
+          <div class="card-body"><h3><span data-t="res.c1h"></span><span class="go"><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></span></h3><p data-t="res.c1p"></p></div>
+        </a>
+        <a class="card" href="#">
+          <div class="card-art k-green"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-services"/></svg></div>
+          <div class="card-body"><h3><span data-t="res.c2h"></span><span class="go"><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></span></h3><p data-t="res.c2p"></p></div>
+        </a>
+        <a class="card" href="#">
+          <div class="card-art k-yellow"><svg viewBox="0 0 200 150" aria-hidden="true"><use href="#art-emergency"/></svg></div>
+          <div class="card-body"><h3><span data-t="res.c3h"></span><span class="go"><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></span></h3><p data-t="res.c3p"></p></div>
+        </a>
+      </div>
+      <div class="center"><a class="btn btn-yellow btn-lg" href="#"><span data-t="res.cta"></span><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+    </div>
+  </section>
+
+  <section class="notice" aria-labelledby="note-badge">
+    <div class="wrap notice-in">
+      <span class="badge" id="note-badge"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg><span data-t="note.badge"></span></span>
+      <p data-t="note.text"></p>
+    </div>
+  </section>
+
+  <section class="sec asks" id="faq">
+    <div class="wrap faq-grid">
+      <header class="sec-head">
+        <p class="label" data-t="faq.eyebrow"></p>
+        <h2 data-t="faq.h2"></h2>
+        <p class="sub" data-t="faq.sub"></p>
+      </header>
+      <div class="faq">
+        <details open><summary><span data-t="faq.q1"></span><span class="pm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span></summary><p data-t="faq.a1"></p></details>
+        <details><summary><span data-t="faq.q2"></span><span class="pm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span></summary><p data-t="faq.a2"></p></details>
+        <details><summary><span data-t="faq.q3"></span><span class="pm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span></summary><p data-t="faq.a3"></p></details>
+        <details><summary><span data-t="faq.q4"></span><span class="pm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span></summary><p data-t="faq.a4"></p></details>
+        <details><summary><span data-t="faq.q5"></span><span class="pm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></span></summary><p data-t="faq.a5"></p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="end">
+    <div class="wrap end-in">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg></span>
+      <h2 data-t="end.h2"></h2>
+      <p data-t="end.p"></p>
+      <a class="btn btn-lg" href="#"><span data-t="cta.play"></span><svg class="ic flip" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="#top"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-star7"/></svg></span><span data-t="brand"></span></a>
+        <p data-t="foot.desc"></p>
+      </div>
+      <div class="foot-col">
+        <h3 data-t="foot.community"></h3>
+        <a href="#games" data-t="foot.games"></a>
+        <a href="#faq" data-t="foot.faq"></a>
+        <a href="#" data-t="foot.join"></a>
+      </div>
+      <div class="foot-col">
+        <h3 data-t="foot.resources"></h3>
+        <a href="#explore" data-t="foot.tourism"></a>
+        <a href="#explore" data-t="foot.services"></a>
+        <a href="#explore" data-t="foot.emergency"></a>
+        <a href="#" data-t="foot.shop"></a>
+      </div>
+      <div class="foot-col">
+        <h3 data-t="foot.play"></h3>
+        <a href="#" data-t="foot.signin"></a>
+        <a href="#" data-t="foot.leaderboard"></a>
+        <a href="#faq" data-t="foot.notpolitical"></a>
+      </div>
+    </div>
+    <div class="foot-bottom"><span data-t="foot.copy"></span><span data-t="foot.note"></span></div>
+  </div>
+</footer>
+
+<script>
+/*@shared*/
+/* Shared by all three look samples: the wording (English + Arabic), the
+   language switch, the phone menu, and the hooks the comparison page uses. */
+(function () {
+  var T = {
+    en: {
+      'brand': 'Jordan Stand Tall',
+      'nav.games': 'Games',
+      'nav.community': 'Community',
+      'nav.explore': 'Explore Jordan',
+      'nav.shop': 'Shop',
+      'nav.faq': 'FAQ',
+      'nav.signin': 'Sign in',
+      'nav.menu': 'Menu',
+      'lang.other': 'العربية',
+      'lang.label': 'Switch language',
+
+      'hero.pill': 'A community, not a campaign',
+      'hero.h1': 'Jordanians, <span class="hl-1">standing</span> <span class="hl-2">tall</span> together.',
+      'hero.lede': "A warm online home for the people and residents of Jordan to connect, share culture, and play games together. Pull up a seat, the kettle's on.",
+      'cta.play': 'Sign in & play',
+      'cta.join': 'Join the Discord',
+      'stat.members': 'members',
+      'stat.online': 'online now',
+      'num.members': '329',
+      'num.online': '38',
+
+      'note.badge': 'Not a political party',
+      'note.text': 'This site is the home of the Jordan Stand Tall Discord community only: a cultural gathering place for Jordanians, with no affiliation to any political party, movement, government body, or campaign.',
+
+      'games.eyebrow': 'The game hub',
+      'games.h2': 'Eight games. One sign-in.',
+      'games.sub': 'Quick duels for two or party games for the whole group. Look around first: you only sign in when you press play.',
+      'games.cta': 'Pick a game and challenge a fellow Jordanian.',
+      'tag.2p': '2 players',
+      'tag.party': 'Party game',
+      'tag.8p': 'Up to 8 players',
+      'tag.16p': '4 to 16 players',
+      'tag.new': 'New',
+      'g.ttt.n': 'Tic-Tac-Toe',
+      'g.ttt.d': 'Classic three in a row. Quick one-on-one rounds.',
+      'g.c4.n': 'Connect Four',
+      'g.c4.d': 'Drop discs, line up four to win.',
+      'g.chess.n': 'Chess',
+      'g.chess.d': 'The timeless duel. Full rules, played live.',
+      'g.checkers.n': 'Checkers (Dama)',
+      'g.checkers.d': 'The café classic: jump, capture, crown your kings.',
+      'g.trivia.n': 'Jordan Trivia',
+      'g.trivia.d': 'Test what you know about Jordan, head to head.',
+      'g.draw.n': 'Draw & Guess',
+      'g.draw.d': 'One player draws, everyone else races to guess.',
+      'g.mono.n': 'Jordan Monopoly',
+      'g.mono.d': 'Buy up Jordan, charge rent, build hotels and bankrupt your friends.',
+      'g.mundass.n': 'Al-Mundass',
+      'g.mundass.d': 'Someone in the hara is not who they say they are. Do your chores, watch your back, vote them out.',
+
+      'comm.eyebrow': "What you'll find inside",
+      'comm.h2': 'A community that feels like home',
+      'comm.sub': 'Real people, warm conversation, and games to play together, wherever in the world you are.',
+      'comm.c1h': 'Real community',
+      'comm.c1p': 'Lively channels for hometowns, food, football, music, and everyday life across the kingdom and the diaspora.',
+      'comm.c2h': 'Look out for each other',
+      'comm.c2p': 'Share tips, ask for advice, and lend a helping hand. This is a space where members genuinely support one another.',
+      'comm.c3h': 'Play together',
+      'comm.c3p': 'Eight games to play with other members. Challenge a friend directly and climb the leaderboard.',
+      'disc.card': 'The community lives on Discord. Come and say marhaba.',
+      'val.h1': 'Respect first',
+      'val.p1': 'Everyone is welcome and treated with kindness, no exceptions.',
+      'val.h2': 'Open to all',
+      'val.p2': 'Jordanians at home, abroad, and friends of Jordan are all family here.',
+      'val.h3': 'Always free',
+      'val.p3': 'No fees, no catch. A community space, now and always.',
+      'val.h4': 'Active & moderated',
+      'val.p4': 'A friendly team keeps things safe, on-topic, and welcoming.',
+
+      'res.eyebrow': 'More than games',
+      'res.h2': 'A resource for everyone in Jordan',
+      'res.sub': 'Open to all, no account needed: where to go, who to call, and what to see across the kingdom.',
+      'res.c1h': 'Tourism & places',
+      'res.c1p': "Petra, Wadi Rum, the Dead Sea, Jerash and more. Browse Jordan's wonders by governorate and category.",
+      'res.c2h': 'Government services',
+      'res.c2p': 'Civil status, passports, driving licences, taxes and municipalities: what they do and how to reach them.',
+      'res.c3h': 'Emergency numbers',
+      'res.c3p': 'Police, ambulance, civil defence and other key hotlines, saved in one place, one tap to call.',
+      'res.cta': 'Explore Jordan',
+
+      'faq.eyebrow': 'Good to know',
+      'faq.h2': 'Frequently asked questions',
+      'faq.sub': 'A few quick answers before you join.',
+      'faq.q1': 'Is this a political party or movement?',
+      'faq.a1': 'No. Jordan Stand Tall is purely a social and cultural community for Jordanians. We have no affiliation with any political party, movement, government body, or campaign, and we never will.',
+      'faq.q2': 'How do the games work?',
+      'faq.a2': 'Sign in with your Discord account, open the game hub and pick from eight games: quick duels like Chess and Dama, or group games like Draw & Guess, Jordan Monopoly and Al-Mundass. Wins in the two-player games earn rating points on the leaderboard.',
+      'faq.q3': 'Who can join?',
+      'faq.a3': 'Anyone who loves Jordan: residents, citizens at home or abroad, and friends of Jordan. Everyone is welcome.',
+      'faq.q4': 'Does it cost anything?',
+      'faq.a4': 'Not a thing. The community and the games are completely free to join and take part in.',
+      'faq.q5': 'Do I need an account to look around?',
+      'faq.a5': 'No. The guides to tourism, government services and emergency numbers are open to everyone, and you can see all eight games first. You only sign in with Discord when you want to play.',
+
+      'end.h2': 'Ready to stand tall with us?',
+      'end.p': 'Everyone who loves Jordan is welcome. Free, friendly, and always will be.',
+
+      'foot.desc': 'A warm, independent online home for the people of Jordan.',
+      'foot.community': 'Community',
+      'foot.resources': 'Resources',
+      'foot.play': 'Play',
+      'foot.games': 'Games',
+      'foot.faq': 'FAQ',
+      'foot.join': 'Join Discord',
+      'foot.tourism': 'Tourism',
+      'foot.services': 'Government services',
+      'foot.emergency': 'Emergency numbers',
+      'foot.shop': 'MJGA Shop',
+      'foot.signin': 'Sign in',
+      'foot.leaderboard': 'Leaderboard',
+      'foot.notpolitical': 'Not political',
+      'foot.copy': 'makejordangreatagain.com · © 2026 Jordan Stand Tall community',
+      'foot.note': 'An independent, non-political community space. Not affiliated with any party, government, or campaign.',
+
+      'toast.sample': 'Sample page: this button is not connected yet.'
+    },
+    ar: {
+      'brand': 'الأردن يقف شامخاً',
+      'nav.games': 'الألعاب',
+      'nav.community': 'المجتمع',
+      'nav.explore': 'استكشف الأردن',
+      'nav.shop': 'المتجر',
+      'nav.faq': 'الأسئلة الشائعة',
+      'nav.signin': 'تسجيل الدخول',
+      'nav.menu': 'القائمة',
+      'lang.other': 'English',
+      'lang.label': 'تغيير اللغة',
+
+      'hero.pill': 'مجتمع، لا حملة',
+      'hero.h1': 'الأردنيون، <span class="hl-1">نقف</span> <span class="hl-2">شامخين</span> معًا.',
+      'hero.lede': 'بيت إلكتروني دافئ لأهل الأردن وسكّانه؛ نتواصل ونتشارك ثقافتنا ونلعب معًا. تفضّل بالجلوس، القهوة جاهزة.',
+      'cta.play': 'سجّل الدخول والعب',
+      'cta.join': 'انضم إلى ديسكورد',
+      'stat.members': 'عضو',
+      'stat.online': 'متصل الآن',
+      'num.members': '329',
+      'num.online': '38',
+
+      'note.badge': 'ليست حزبًا سياسيًا',
+      'note.text': 'هذا الموقع هو بيت مجتمع «الأردن يقف شامخاً» على ديسكورد فقط: مكان ثقافي يجتمع فيه الأردنيون، دون أي ارتباط بأي حزب سياسي أو حركة أو جهة حكومية أو حملة.',
+
+      'games.eyebrow': 'صالة الألعاب',
+      'games.h2': 'ثماني ألعاب. تسجيل دخول واحد.',
+      'games.sub': 'نزالات سريعة لاثنين أو ألعاب جماعية للمجموعة كلها. تصفّح أولًا، فلن تسجّل الدخول إلا عندما تضغط «العب».',
+      'games.cta': 'اختر لعبة وتحدَّ أردنيًا مثلك.',
+      'tag.2p': 'لاعبان',
+      'tag.party': 'لعبة جماعية',
+      'tag.8p': 'حتى 8 لاعبين',
+      'tag.16p': 'من 4 إلى 16 لاعبًا',
+      'tag.new': 'جديد',
+      'g.ttt.n': 'إكس-أو',
+      'g.ttt.d': 'ثلاثة في صف. جولات سريعة بين لاعبَين.',
+      'g.c4.n': 'أربعة على التوالي',
+      'g.c4.d': 'أسقِط الأقراص وصُفّ أربعة لتفوز.',
+      'g.chess.n': 'شطرنج',
+      'g.chess.d': 'النزال الخالد. قواعد كاملة ولعب مباشر.',
+      'g.checkers.n': 'الدامة',
+      'g.checkers.d': 'كلاسيكية المقاهي: اقفز، التهم، وتوّج ملوكك.',
+      'g.trivia.n': 'مسابقة الأردن',
+      'g.trivia.d': 'اختبر معلوماتك عن الأردن وجهًا لوجه.',
+      'g.draw.n': 'ارسم وخمّن',
+      'g.draw.d': 'لاعب يرسم والبقية يتسابقون على التخمين.',
+      'g.mono.n': 'مونوبولي الأردن',
+      'g.mono.d': 'اشترِ الأردن، واجمع الإيجارات، وابنِ الفنادق، وأفلس أصدقاءك.',
+      'g.mundass.n': 'المندس',
+      'g.mundass.d': 'في حدا بالحارة مش على نياته. خلّص أشغالك، دير بالك على حالك، وصوّتوا لطرده.',
+
+      'comm.eyebrow': 'ماذا ستجد بالداخل',
+      'comm.h2': 'مجتمع يشبه البيت',
+      'comm.sub': 'أناس حقيقيون، وحديث دافئ، وألعاب نلعبها معًا، أينما كنت في العالم.',
+      'comm.c1h': 'مجتمع حقيقي',
+      'comm.c1p': 'قنوات نابضة بالحياة للمدن والطعام وكرة القدم والموسيقى والحياة اليومية في المملكة والمهجر.',
+      'comm.c2h': 'نعتني ببعضنا',
+      'comm.c2p': 'شاركوا النصائح، واطلبوا المشورة، ومدّوا يد العون. هذه مساحة يدعم فيها الأعضاء بعضهم بصدق.',
+      'comm.c3h': 'نلعب معًا',
+      'comm.c3p': 'ثماني ألعاب تلعبها مع الأعضاء. تحدَّ صديقًا مباشرة وتسلّق لوحة الصدارة.',
+      'disc.card': 'المجتمع يعيش على ديسكورد. تعال وسلّم علينا.',
+      'val.h1': 'الاحترام أولًا',
+      'val.p1': 'الجميع مُرحَّب بهم ويُعامَلون بلطف، دون استثناء.',
+      'val.h2': 'مفتوح للجميع',
+      'val.p2': 'الأردنيون في الوطن والمهجر وأصدقاء الأردن كلهم عائلة هنا.',
+      'val.h3': 'مجاني دائمًا',
+      'val.p3': 'بلا رسوم ولا شروط خفية. مساحة مجتمعية، الآن ودائمًا.',
+      'val.h4': 'نشِط ومُدار',
+      'val.p4': 'فريق ودود يحافظ على الأمان والنظام والترحيب.',
+
+      'res.eyebrow': 'أكثر من مجرّد ألعاب',
+      'res.h2': 'دليل لكل من في الأردن',
+      'res.sub': 'مفتوح للجميع دون حساب: أين تذهب، بمن تتّصل، وماذا تشاهد في أنحاء المملكة.',
+      'res.c1h': 'السياحة والأماكن',
+      'res.c1p': 'البتراء، وادي رم، البحر الميت، جرش والمزيد. تصفّح عجائب الأردن حسب المحافظة والتصنيف.',
+      'res.c2h': 'الخدمات الحكومية',
+      'res.c2p': 'الأحوال المدنية، الجوازات، رخص القيادة، الضرائب والبلديات: ماذا تقدّم وكيف تصل إليها.',
+      'res.c3h': 'أرقام الطوارئ',
+      'res.c3p': 'الشرطة، الإسعاف، الدفاع المدني وأرقام مهمة أخرى، مجموعة في مكان واحد، اتصال بضغطة.',
+      'res.cta': 'استكشف الأردن',
+
+      'faq.eyebrow': 'معلومات مفيدة',
+      'faq.h2': 'الأسئلة الشائعة',
+      'faq.sub': 'بعض الإجابات السريعة قبل أن تنضمّ.',
+      'faq.q1': 'هل هذا حزب أو حركة سياسية؟',
+      'faq.a1': 'لا. «الأردن يقف شامخاً» مجتمع اجتماعي وثقافي بحت للأردنيين. لا ارتباط لنا بأي حزب سياسي أو حركة أو جهة حكومية أو حملة، ولن يكون.',
+      'faq.q2': 'كيف تعمل الألعاب؟',
+      'faq.a2': 'سجّل الدخول بحساب ديسكورد، وافتح صالة الألعاب، واختر من ثماني ألعاب: نزالات سريعة مثل الشطرنج والدامة، أو ألعاب جماعية مثل ارسم وخمّن ومونوبولي الأردن والمندس. الفوز في ألعاب اللاعبَين يمنحك نقاطًا على لوحة الصدارة.',
+      'faq.q3': 'من يمكنه الانضمام؟',
+      'faq.a3': 'كل من يحبّ الأردن: المقيمون والمواطنون في الوطن أو المهجر وأصدقاء الأردن. الجميع مُرحَّب بهم.',
+      'faq.q4': 'هل هناك أي تكلفة؟',
+      'faq.a4': 'لا شيء على الإطلاق. الانضمام إلى المجتمع والألعاب والمشاركة فيها مجاني تمامًا.',
+      'faq.q5': 'هل أحتاج إلى حساب لأتصفّح؟',
+      'faq.a5': 'لا. أدلّة السياحة والخدمات الحكومية وأرقام الطوارئ مفتوحة للجميع، ويمكنك مشاهدة الألعاب الثماني أولًا. تسجّل الدخول بحساب ديسكورد فقط عندما تريد أن تلعب.',
+
+      'end.h2': 'مستعدّ لتقف شامخًا معنا؟',
+      'end.p': 'كل من يحبّ الأردن مُرحَّب به. مجاني وودود، الآن ودائمًا.',
+
+      'foot.desc': 'بيت إلكتروني دافئ ومستقل لأهل الأردن.',
+      'foot.community': 'المجتمع',
+      'foot.resources': 'الأدلّة',
+      'foot.play': 'اللعب',
+      'foot.games': 'الألعاب',
+      'foot.faq': 'الأسئلة الشائعة',
+      'foot.join': 'انضم إلى ديسكورد',
+      'foot.tourism': 'السياحة',
+      'foot.services': 'الخدمات الحكومية',
+      'foot.emergency': 'أرقام الطوارئ',
+      'foot.shop': 'متجر MJGA',
+      'foot.signin': 'تسجيل الدخول',
+      'foot.leaderboard': 'لوحة الصدارة',
+      'foot.notpolitical': 'غير سياسي',
+      'foot.copy': 'makejordangreatagain.com · © 2026 مجتمع الأردن يقف شامخاً',
+      'foot.note': 'مساحة مجتمعية مستقلة وغير سياسية. غير مرتبطة بأي حزب أو حكومة أو حملة.',
+
+      'toast.sample': 'صفحة تجريبية: هذا الزر غير موصول بعد.'
+    }
+  };
+
+  var doc = document, root = doc.documentElement;
+  var id = doc.body.getAttribute('data-sample') || '';
+  var embedded = window.parent !== window;
+  var lang = 'en';
+  function all(sel) { return Array.prototype.slice.call(doc.querySelectorAll(sel)); }
+
+  /* ---- language ---- */
+  function apply(next) {
+    lang = T[next] ? next : 'en';
+    var d = T[lang];
+    root.lang = lang;
+    root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    all('[data-t]').forEach(function (el) { var v = d[el.getAttribute('data-t')]; if (v != null) el.textContent = v; });
+    all('[data-th]').forEach(function (el) { var v = d[el.getAttribute('data-th')]; if (v != null) el.innerHTML = v; });
+    all('[data-ta]').forEach(function (el) { var v = d[el.getAttribute('data-ta')]; if (v != null) el.setAttribute('aria-label', v); });
+    report();
+  }
+  all('[data-lang-toggle]').forEach(function (b) {
+    b.addEventListener('click', function () { apply(lang === 'ar' ? 'en' : 'ar'); });
+  });
+
+  /* ---- phone menu ---- */
+  var menuBtn = doc.querySelector('[data-menu-btn]'), menu = doc.querySelector('[data-menu]');
+  function setMenu(open) {
+    if (!menu || !menuBtn) return;
+    menu.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    doc.body.classList.toggle('menu-open', open);
+  }
+  if (menuBtn) menuBtn.addEventListener('click', function () { setMenu(!menu.classList.contains('open')); });
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+
+  /* ---- links: jump to a section, or say "sample" for buttons that go nowhere yet ---- */
+  var toastEl, toastTimer;
+  function toast(msg, y) {
+    if (!toastEl) {
+      toastEl = doc.createElement('div');
+      toastEl.setAttribute('role', 'status');
+      toastEl.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);z-index:999;max-width:calc(100% - 32px);background:#111;color:#fff;font:600 14px/1.4 inherit;padding:10px 16px;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);text-align:center;pointer-events:none;transition:opacity .2s';
+      doc.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.style.top = Math.max(8, y - 64) + 'px';
+    toastEl.style.opacity = '1';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.style.opacity = '0'; }, 2200);
+  }
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  doc.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    var h = a.getAttribute('href');
+    e.preventDefault();
+    setMenu(false);
+    if (h.length > 1) {
+      var target = doc.querySelector(h);
+      if (target) target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    } else {
+      toast(T[lang]['toast.sample'], e.pageY || 80);
+    }
+  });
+
+  /* ---- comparison page hooks (only when shown inside it) ---- */
+  function report() {
+    if (!embedded) return;
+    var h = Math.ceil(doc.body.getBoundingClientRect().height);
+    window.parent.postMessage({ jst: 'size', id: id, h: h, lang: lang }, '*');
+  }
+  if (embedded) {
+    window.addEventListener('message', function (e) {
+      var m = e.data;
+      if (m && m.jst === 'lang' && m.lang !== lang) apply(m.lang);
+    });
+    if ('ResizeObserver' in window) new ResizeObserver(report).observe(doc.body);
+    window.addEventListener('load', report);
+  }
+
+  /* ---- first paint: ?lang=ar wins, otherwise the device language decides ---- */
+  var asked = null;
+  try { asked = new URLSearchParams(window.location.search).get('lang'); } catch (err) { /* no address to read */ }
+  var deviceAr = (navigator.language || 'en').toLowerCase().indexOf('ar') === 0;
+  apply(asked || (deviceAr ? 'ar' : 'en'));
+  if (embedded) window.parent.postMessage({ jst: 'ready', id: id, lang: lang }, '*');
+})();
+/*@/shared*/
+</script>
+</body>
+</html>

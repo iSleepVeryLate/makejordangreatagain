@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<!--@head-->
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Jordan Stand Tall Looks</title>
+<style>
+/* Comparison board for the three look samples. Plain, quiet chrome so the
+   samples do the talking: one row of switches, three columns of previews. */
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:200 800;font-display:swap;src:url(../../public/fonts/plus-jakarta-sans-400-latin.woff2) format('woff2')}
+:root{
+  --bg:#f1f0ec; --panel:#ffffff; --ink:#17181a; --ink-2:#55595f; --line:#d9d7d0; --stage:#e4e2dc;
+  --on:#17181a; --on-ink:#ffffff; --accent:#0f7a47;
+  --bar-h:64px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#121314;--panel:#1c1d1f;--ink:#f2f2ef;--ink-2:#a9adb3;--line:#33363a;--stage:#0b0c0d;--on:#f2f2ef;--on-ink:#17181a;--accent:#3ddc91;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#121314;--panel:#1c1d1f;--ink:#f2f2ef;--ink-2:#a9adb3;--line:#33363a;--stage:#0b0c0d;--on:#f2f2ef;--on-ink:#17181a;--accent:#3ddc91;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html.is-full{overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+h1,h2,p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1500px;margin-inline:auto}
+
+.top{padding-block:28px 14px}
+.top h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.top p{color:var(--ink-2);max-width:68ch;margin-top:8px}
+
+/* ---------- switches ---------- */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar-in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-block:10px}
+.seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--on);color:var(--on-ink)}
+.seg .ar{font-family:'Cairo','Segoe UI',Tahoma,sans-serif}
+.pick{display:none}
+.close{display:none;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px;cursor:pointer;margin-inline-start:auto}
+html.is-full .close{display:inline-flex;align-items:center;gap:8px}
+
+/* ---------- the three looks ---------- */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-block:22px 28px;align-items:start}
+.look{min-width:0}
+.look-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;min-height:118px}
+.letter{flex:none;width:38px;height:38px;border-radius:11px;background:var(--on);color:var(--on-ink);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.look-head h2{font-size:18px;line-height:1.25;font-weight:800;letter-spacing:-.01em}
+.look-head p{color:var(--ink-2);font-size:14.5px;margin-top:3px}
+.open{margin-top:10px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px;cursor:pointer}
+.open:hover{border-color:var(--ink-2)}
+.stage{display:flex;justify-content:center;background:var(--stage);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.scaler{position:relative;flex:none;overflow:hidden;background:#fff}
+.scaler iframe{display:block;border:0;transform-origin:0 0;background:#fff}
+.scaler img{display:block;width:100%;height:auto}
+.stage .miss{display:none;padding:28px 20px;color:var(--ink-2);font-size:14.5px}
+.look.is-missing .scaler{display:none}
+.look.is-missing .miss{display:block}
+
+/* ---------- one look, full size ---------- */
+html.is-full .top,html.is-full .foot-note{display:none}
+html.is-full .bar{position:fixed;top:0;left:0;right:0;z-index:100;padding-top:env(safe-area-inset-top,0px)}
+html.is-full .pick{display:inline-flex}
+html.is-full .board{display:block;padding:0}
+html.is-full .look{display:none}
+html.is-full .look.is-open{display:block}
+html.is-full .look-head{display:none}
+html.is-full .stage{position:fixed;left:0;right:0;bottom:0;top:var(--bar-h);z-index:90;border:0;border-radius:0}
+html.is-full .look.is-shot .stage{overflow:auto;-webkit-overflow-scrolling:touch}
+
+.foot-note{color:var(--ink-2);font-size:14.5px;padding-block:6px 40px;max-width:76ch}
+.foot-note b{color:var(--ink)}
+
+/* narrow screens: one look at a time */
+@media (max-width:899px){
+  .pick{display:inline-flex;flex:1 1 100%}
+  .pick button{flex:1}
+  .board{grid-template-columns:1fr;padding-block:16px 24px}
+  .look{display:none}
+  .look.is-picked{display:block}
+  .look-head{min-height:0}
+  .seg button{padding:0 12px}
+  html.is-full .bar-in{gap:8px;padding-block:8px}
+  html.is-full .close{order:1;margin-inline-start:0;min-height:46px}
+  html.is-full .pick{order:2;flex:1 1 auto}
+  html.is-full .seg:not(.pick){order:3}
+  html.is-full .nm{display:none}
+  html.is-full .seg button{padding:0 10px}
+}
+</style>
+<!--@/head-->
+</head>
+<body>
+<!--@page-->
+<header class="top gut">
+  <div class="inner">
+    <h1>Three looks for Jordan Stand Tall</h1>
+    <p>Same words, same eight games, same real numbers. Only the style changes. These are samples: nothing on the live site has changed.</p>
+  </div>
+</header>
+
+<div class="bar gut">
+  <div class="inner bar-in">
+    <div class="seg pick" role="group" aria-label="Which look">
+      <button type="button" data-pick="a" aria-pressed="true">A<span class="nm"> · Dark</span></button>
+      <button type="button" data-pick="b" aria-pressed="false">B<span class="nm"> · Heritage</span></button>
+      <button type="button" data-pick="c" aria-pressed="false">C<span class="nm"> · Game night</span></button>
+    </div>
+    <div class="seg" role="group" aria-label="Screen size">
+      <button type="button" data-device="phone" aria-pressed="true">Phone</button>
+      <button type="button" data-device="computer" aria-pressed="false">Computer</button>
+    </div>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="ar" aria-pressed="false" class="ar" lang="ar">العربية</button>
+    </div>
+    <button type="button" class="close" id="close">&larr; Back<span class="nm">&nbsp;to all three</span></button>
+  </div>
+</div>
+
+<main class="board gut" id="board">
+  <section class="look is-picked" data-id="a">
+    <div class="look-head">
+      <span class="letter" aria-hidden="true">A</span>
+      <div>
+        <h2>Polished dark</h2>
+        <p>Today's dark look with the flag green and red, tidied up so it feels expensive and all of a piece.</p>
+        <button type="button" class="open" data-open="a">Open full size</button>
+      </div>
+    </div>
+    <div class="stage"><div class="scaler"><iframe title="Look A, Polished dark" loading="eager"></iframe></div><p class="miss">This preview could not load here. Open <b>a-polished-dark.html</b> directly instead.</p></div>
+  </section>
+  <section class="look" data-id="b">
+    <div class="look-head">
+      <span class="letter" aria-hidden="true">B</span>
+      <div>
+        <h2>Heritage</h2>
+        <p>Warm and light: sandstone, Petra rose, arches and woven patterns. Feels like Jordan, less like a tech site.</p>
+        <button type="button" class="open" data-open="b">Open full size</button>
+      </div>
+    </div>
+    <div class="stage"><div class="scaler"><iframe title="Look B, Heritage" loading="eager"></iframe></div><p class="miss">This preview could not load here. Open <b>b-heritage.html</b> directly instead.</p></div>
+  </section>
+  <section class="look" data-id="c">
+    <div class="look-head">
+      <span class="letter" aria-hidden="true">C</span>
+      <div>
+        <h2>Game night</h2>
+        <p>Loud and playful: bright colour blocks and big type. The games come first, the community second.</p>
+        <button type="button" class="open" data-open="c">Open full size</button>
+      </div>
+    </div>
+    <div class="stage"><div class="scaler"><iframe title="Look C, Game night" loading="eager"></iframe></div><p class="miss">This preview could not load here. Open <b>c-game-night.html</b> directly instead.</p></div>
+  </section>
+</main>
+
+<p class="foot-note gut"><span class="inner" style="display:block">
+  <b>How to read this.</b> The member and online numbers are the real figures from the day these were made (329 members, 38 online); on the live site they update by themselves. Buttons inside the samples are not connected to anything yet. You can pick one look, or mix: for example the arches from B on the dark background of A.
+</span></p>
+<!--@/page-->
+
+<script>
+/*@main*/
+(function () {
+  var IDS = ['a', 'b', 'c'];
+  var FILES = { a: 'a-polished-dark.html', b: 'b-heritage.html', c: 'c-game-night.html' };
+  var WIDTH = { phone: 375, computer: 1280 };
+  var GUESS = { phone: 7200, computer: 6100 };
+  var bundle = window.JST_BUNDLE || null, fonts = window.JST_FONTS || {};
+  var state = { device: 'phone', lang: 'en', pick: 'a', full: null };
+  var heights = { a: {}, b: {}, c: {} }, ready = {}, shot = {};
+  var root = document.documentElement, bar = document.querySelector('.bar');
+
+  function look(id) { return document.querySelector('.look[data-id="' + id + '"]'); }
+  function part(id, sel) { return look(id).querySelector(sel); }
+  function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+  function narrow() { return window.matchMedia('(max-width:899px)').matches; }
+
+  function source(id) {
+    var s = bundle[id];
+    Object.keys(fonts).forEach(function (u) { s = s.split(u).join(fonts[u]); });
+    return s;
+  }
+  function tell(id) {
+    var f = part(id, 'iframe');
+    if (f && f.contentWindow) f.contentWindow.postMessage({ jst: 'lang', lang: state.lang }, '*');
+  }
+
+  /* size every preview: full page length, shrunk to fit its column */
+  function layout() {
+    bar && root.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+    IDS.forEach(function (id) {
+      var el = look(id), stage = part(id, '.stage'), scaler = part(id, '.scaler'), frame = part(id, 'iframe');
+      if (!stage.clientWidth) return;
+      var isFull = state.full === id, sw = stage.clientWidth, sh = stage.clientHeight, w, s;
+      if (isFull) {
+        w = state.device === 'phone' ? (sw < 520 ? sw : 375) : (sw >= 1000 ? sw : 1280);
+        s = Math.min(1, sw / w);
+        scaler.style.width = Math.round(w * s) + 'px';
+        if (shot[id]) { scaler.style.height = 'auto'; return; }
+        scaler.style.height = sh + 'px';
+        frame.style.width = w + 'px';
+        frame.style.height = Math.ceil(sh / s) + 'px';
+        frame.style.transform = 'scale(' + s + ')';
+        return;
+      }
+      w = WIDTH[state.device];
+      s = Math.min(1, sw / w);
+      scaler.style.width = Math.round(w * s) + 'px';
+      if (shot[id]) { scaler.style.height = 'auto'; return; }
+      var h = heights[id][state.device] || GUESS[state.device];
+      scaler.style.height = Math.round(h * s) + 'px';
+      frame.style.width = w + 'px';
+      frame.style.height = h + 'px';
+      frame.style.transform = 'scale(' + s + ')';
+      el.classList.toggle('is-picked', state.pick === id);
+    });
+  }
+
+  /* if a live preview cannot run here, show a picture of it instead */
+  function useShot(id) {
+    shot[id] = true;
+    var scaler = part(id, '.scaler'), frame = part(id, 'iframe');
+    if (frame) frame.remove();
+    var img = scaler.querySelector('img') || scaler.appendChild(document.createElement('img'));
+    img.alt = 'Picture of look ' + id.toUpperCase();
+    img.onerror = function () { look(id).classList.add('is-missing'); };
+    img.src = 'shots/' + id + '-' + state.device + '-' + state.lang + '.jpg';
+    look(id).classList.add('is-shot');
+    layout();
+  }
+
+  function press(group, value) {
+    each('[data-' + group + ']', function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-' + group) === value ? 'true' : 'false'); });
+  }
+  function setDevice(d) { state.device = d; press('device', d); refresh(); }
+  function setLang(l) { state.lang = l; press('lang', l); IDS.forEach(tell); refresh(); }
+  function setPick(id) {
+    state.pick = id; press('pick', id);
+    IDS.forEach(function (i) { look(i).classList.toggle('is-picked', i === id); });
+    if (state.full) openFull(id); else layout();
+  }
+  function refresh() { IDS.forEach(function (id) { if (shot[id]) useShot(id); }); layout(); }
+  function openFull(id) {
+    state.full = id; state.pick = id; press('pick', id);
+    root.classList.add('is-full');
+    IDS.forEach(function (i) { look(i).classList.toggle('is-open', i === id); look(i).classList.toggle('is-picked', i === id); });
+    layout(); layout();
+  }
+  function closeFull() {
+    state.full = null;
+    root.classList.remove('is-full');
+    IDS.forEach(function (i) { look(i).classList.remove('is-open'); });
+    layout();
+  }
+
+  each('[data-device]', function (b) { b.addEventListener('click', function () { setDevice(b.getAttribute('data-device')); }); });
+  each('[data-lang]', function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); }); });
+  each('[data-pick]', function (b) { b.addEventListener('click', function () { setPick(b.getAttribute('data-pick')); }); });
+  each('[data-open]', function (b) { b.addEventListener('click', function () { openFull(b.getAttribute('data-open')); }); });
+  document.getElementById('close').addEventListener('click', closeFull);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.full) closeFull(); });
+  window.addEventListener('resize', layout);
+
+  window.addEventListener('message', function (e) {
+    var m = e.data;
+    if (!m || !m.jst || IDS.indexOf(m.id) < 0) return;
+    if (m.jst === 'ready') { ready[m.id] = true; if (m.lang !== state.lang) tell(m.id); }
+    if (m.jst === 'size') {
+      ready[m.id] = true;
+      if (m.lang !== state.lang) tell(m.id);
+      if (state.full !== m.id && m.h > 200) { heights[m.id][state.device] = m.h; layout(); }
+    }
+  });
+
+  /* a computer shows all three side by side; a phone starts on the phone view of one */
+  IDS.forEach(function (id) {
+    var frame = part(id, 'iframe');
+    if (bundle) frame.srcdoc = source(id); else frame.src = FILES[id] + '?lang=' + state.lang;
+  });
+  layout();
+  setTimeout(function () { IDS.forEach(function (id) { if (!ready[id]) useShot(id); }); }, 5000);
+})();
+/*@/main*/
+</script>
+</body>
+</html>
