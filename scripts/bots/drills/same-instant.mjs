@@ -28,6 +28,10 @@ export async function run({ bots, report }) {
   const mine = await Promise.all(bots.map(me))
   report.ok('every player has their tasks', mine.every((m) => (m?.tasks || []).length >= 1))
 
+  // (the server refuses a task "finished" within 3 s of the start or of that
+  // player's previous one — nobody can walk between two stations that fast)
+  await sleep(3500)
+
   // ---- everyone finishes a task in the same instant ----
   const t1 = await Promise.all(bots.map((b, i) => b.fn('mundass-action', { room_id: room, action: 'task_done', taskId: mine[i].tasks[0].id })))
   const after1 = await Promise.all(bots.map(me))
@@ -36,6 +40,7 @@ export async function run({ bots, report }) {
   report.ok(`all ${N} tasks are recorded as done`, done1 === N, `${done1} of ${N} recorded`)
 
   // a second wave, to be sure it was not luck
+  await sleep(3500)
   const t2 = await Promise.all(bots.map((b, i) => b.fn('mundass-action', { room_id: room, action: 'task_done', taskId: mine[i].tasks[1].id })))
   const after2 = await Promise.all(bots.map(me))
   const done2 = after2.filter((m, i) => m.tasks.find((t) => t.id === mine[i].tasks[1].id)?.done).length

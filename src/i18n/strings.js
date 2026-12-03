@@ -915,5 +915,6 @@ export const STRINGS = {
   'mundass.rej.ghosts_cannot_vote': { en: 'Spirits cannot vote.', ar: 'الأرواح ما بتصوّت.' },
   'mundass.rej.already_voted': { en: 'You already voted.', ar: 'صوّتت بالفعل.' },
   'mundass.rej.game_over': { en: 'The game is over.', ar: 'انتهت اللعبة.' },
+  'mundass.rej.too_fast': { en: 'That was too quick. Try the task again.', ar: 'هاي كانت سريعة كثير. جرّب المهمة مرة ثانية.' },
   'mundass.rej.not_in_room': { en: 'You are not in this room.', ar: 'أنت مش بهالغرفة.' },
 }

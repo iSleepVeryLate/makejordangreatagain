@@ -555,3 +555,56 @@ Deno.test('the game can now finish by tasks after a crew member vanishes', () =>
   assertEquals(g.state.phase, 'ended')
   assertEquals(g.state.winner, 'crew')
 })
+
+// ---------- fair play: tasks cannot be "finished" impossibly fast ----------
+
+Deno.test('pacing is off unless the server switches it on (rule tests finish tasks back to back)', () => {
+  const g = new G(5)
+  const c = g.crew()[0]
+  for (const t of g.secrets[c].tasks) assert(g.act(c, { type: 'task_done', taskId: t.id }).ok)
+})
+
+Deno.test('pacing: a task in the first seconds of the game is refused', () => {
+  const g = new G(5, { taskMinGapSecs: 3 })
+  const c = g.crew()[0]
+  const t = g.secrets[c].tasks[0]
+  g.advance(1000)
+  assertEquals(g.act(c, { type: 'task_done', taskId: t.id }).error, 'too_fast')
+  assertFalse(g.secrets[c].tasks[0].done)
+  g.advance(2500)
+  assert(g.act(c, { type: 'task_done', taskId: t.id }).ok)
+})
+
+Deno.test('pacing: two tasks a second apart — the second is refused, and counts once it is believable', () => {
+  const g = new G(5, { taskMinGapSecs: 3 })
+  const c = g.crew()[0]
+  const [t1, t2] = g.secrets[c].tasks
+  g.advance(5000)
+  assert(g.act(c, { type: 'task_done', taskId: t1.id }).ok)
+  const done = g.state.tasksDone
+  g.advance(1000)
+  assertEquals(g.act(c, { type: 'task_done', taskId: t2.id }).error, 'too_fast')
+  assertEquals(g.state.tasksDone, done, 'nothing was counted')
+  g.advance(2100)
+  assert(g.act(c, { type: 'task_done', taskId: t2.id }).ok)
+  assertEquals(g.state.tasksDone, done + 1)
+})
+
+Deno.test('pacing: one player being fast does not slow anyone else down', () => {
+  const g = new G(6, { taskMinGapSecs: 3 })
+  const [a, b] = g.crew()
+  g.advance(5000)
+  assert(g.act(a, { type: 'task_done', taskId: g.secrets[a].tasks[0].id }).ok)
+  assert(g.act(b, { type: 'task_done', taskId: g.secrets[b].tasks[0].id }).ok, 'another player in the same instant is fine')
+})
+
+Deno.test('pacing: re-sending a task that already counted is still harmless', () => {
+  const g = new G(5, { taskMinGapSecs: 3 })
+  const c = g.crew()[0]
+  const t = g.secrets[c].tasks[0]
+  g.advance(5000)
+  assert(g.act(c, { type: 'task_done', taskId: t.id }).ok)
+  const again = g.act(c, { type: 'task_done', taskId: t.id })
+  assert(again.ok)
+  assertFalse(again.changed)
+})
