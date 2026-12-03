@@ -1,4 +1,5 @@
 import { Component, Fragment } from 'react'
+import { reportEvent } from '../lib/report.js'
 
 // A scoped error boundary for the live game canvas. Unlike the app-wide
 // ErrorBoundary (which routes the user to /play), this one recovers IN PLACE:
@@ -23,6 +24,9 @@ export default class GameErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error('[GameErrorBoundary]', error, info?.componentStack)
+    reportEvent('game_crash', error?.message, {
+      stack: String(info?.componentStack || '').trim().split('\n').slice(0, 4).join(' <').slice(0, 300),
+    })
   }
 
   componentDidUpdate(prev) {

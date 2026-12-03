@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient.js'
 import { useMatch } from '../hooks/useMatch.js'
 import { friendlyRpcError } from '../lib/rpcErrors.js'
+import { reportActionFailure } from '../lib/report.js'
 import { useToast } from '../context/ToastContext.jsx'
 import { useLang } from '../context/LanguageContext.jsx'
 import AppNav from '../components/AppNav.jsx'
@@ -131,6 +132,7 @@ export default function Game() {
       const { data, error } = await supabase.rpc(name, params)
       if (error) {
         setActionError(error.message)
+        reportActionFailure('match', name, error.message, { gameType: matchRef.current?.game_type })
         return null
       }
       applyRow(data)
@@ -193,8 +195,10 @@ export default function Game() {
         else refetch?.()
         setActionError(msg)
         toast(msg, 'error')
+        reportActionFailure('match', 'chess-move', msg, { gameType: 'chess' })
         return null
       }
+      reportActionFailure('match', 'chess-move', 'unreachable', { gameType: 'chess' })
       // Couldn't reach the function (not deployed yet) — fall back to the legacy
       // RPC so honest play keeps working during rollout. Once chess-move is
       // deployed and migration 0004 is applied, this branch is never taken.
@@ -235,9 +239,11 @@ export default function Game() {
         else refetch?.()
         setActionError(msg)
         toast(msg, 'error')
+        reportActionFailure('match', 'checkers-move', msg, { gameType: 'checkers' })
         return null
       }
       // Couldn't reach the function at all.
+      reportActionFailure('match', 'checkers-move', 'unreachable', { gameType: 'checkers' })
       const msg = t('app.game.serverUnreachable')
       setActionError(msg)
       toast(msg, 'error')

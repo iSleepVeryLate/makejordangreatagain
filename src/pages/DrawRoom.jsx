@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Copy, Check, Play, LogOut, Crown, Trophy, RotateCcw, Palette } from 'lucide-react'
 import { supabase } from '../lib/supabaseClient.js'
+import { reportActionFailure } from '../lib/report.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { useLang } from '../context/LanguageContext.jsx'
@@ -87,13 +88,19 @@ export default function DrawRoom() {
     setBusy(true)
     const { data, error: err } = await supabase.rpc('draw_start', { p_room: roomId })
     setBusy(false)
-    if (err) return toast(err.message, 'error')
+    if (err) {
+      reportActionFailure('draw', 'start', err.message)
+      return toast(err.message, 'error')
+    }
     if (data) applyRoom(data)
   }
 
   const choose = async (idx) => {
     const { data, error: err } = await supabase.rpc('draw_choose_word', { p_room: roomId, p_choice_idx: idx })
-    if (err) return toast(err.message, 'error')
+    if (err) {
+      reportActionFailure('draw', 'choose_word', err.message)
+      return toast(err.message, 'error')
+    }
     if (data?.room) {
       applyRoom(data.room)
       setSecret({ phase: 'drawing', word: data.word, choices: null })
@@ -104,7 +111,10 @@ export default function DrawRoom() {
     setBusy(true)
     const { data, error: err } = await supabase.rpc('draw_reset', { p_room: roomId })
     setBusy(false)
-    if (err) return toast(err.message, 'error')
+    if (err) {
+      reportActionFailure('draw', 'reset', err.message)
+      return toast(err.message, 'error')
+    }
     if (data) applyRoom(data)
   }
 

@@ -6,16 +6,45 @@
  * asset names without a build step:
  *   - HTML navigations  → network-first (always fresh online; cached shell offline)
  *   - static assets      → cache-first  (hashed files are immutable)
- *   - Supabase REST GETs → stale-while-revalidate (instant + refreshed online)
+ *   - PUBLIC DIRECTORY reads (emergency numbers, services, tourism)
+ *                        → stale-while-revalidate (instant + refreshed online)
+ *   - every other Supabase read (matches, rooms, players, profiles, stats,
+ *     notifications…)    → NOT handled here at all: straight to the network.
+ *
+ * That last rule is load-bearing. Until v4 this worker served EVERY Supabase
+ * REST read stale-first, so each game's "what's the latest?" poll, reconnect
+ * re-read and move nudge got the PREVIOUS answer back — players saw different
+ * boards, and Draw & Guess could visibly step backward. It also kept a signed-in
+ * member's data on the device after sign-out. Live data must never be cached.
  *
  * Safe by design: online users always get fresh HTML, and any unhandled or
  * failed request falls through to the network/normal browser behaviour.
  */
-const VERSION = 'v3'
+const VERSION = 'v4'
 const SHELL_CACHE = `jst-shell-${VERSION}`
 const ASSET_CACHE = `jst-assets-${VERSION}`
 const DATA_CACHE = `jst-data-${VERSION}`
 const KEEP = [SHELL_CACHE, ASSET_CACHE, DATA_CACHE]
+
+// The only Supabase tables this worker may cache: public, anonymous-readable,
+// slow-changing directory data that must survive with no signal. Nothing that
+// belongs to a signed-in member or a live game ever goes in here.
+const OFFLINE_TABLES = ['emergency_numbers', 'gov_services', 'tourism_spots']
+
+function isOfflineDirectoryRead(url) {
+  if (!url.hostname.endsWith('.supabase.co')) return false
+  const m = url.pathname.match(/^\/rest\/v1\/([^/?]+)\/?$/)
+  return !!m && OFFLINE_TABLES.includes(m[1])
+}
+
+// Hosts answer an unknown path with the app's HTML page (so deep links work).
+// For a script/style request that means "this file is gone" (an old tab asking
+// for a chunk a newer deploy replaced) — never store that page under the file's
+// URL, or the broken answer would be replayed from cache forever.
+function isHtml(res) {
+  const type = (res.headers && res.headers.get('content-type')) || ''
+  return type.includes('text/html')
+}
 
 // Minimal app-shell precache (these names are stable, unlike hashed JS/CSS).
 const PRECACHE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/og.jpg']
@@ -70,13 +99,16 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
 
-  // Supabase REST reads (the resource data) → stale-while-revalidate.
-  if (url.hostname.endsWith('.supabase.co') && url.pathname.startsWith('/rest/')) {
+  // Public directory reads → stale-while-revalidate, so the emergency numbers
+  // and listings still open with no signal.
+  if (isOfflineDirectoryRead(url)) {
     event.respondWith(staleWhileRevalidate(request, DATA_CACHE))
     return
   }
 
-  // Leave all other cross-origin requests to the browser (fonts, Discord, etc.).
+  // Leave every other cross-origin request to the browser — crucially ALL other
+  // Supabase traffic (live game/room/profile reads must always hit the network),
+  // plus fonts, Discord, etc.
   if (url.origin !== self.location.origin) return
 
   // HTML navigations → network-first, fall back to the cached app shell offline.
@@ -113,7 +145,7 @@ self.addEventListener('fetch', (event) => {
         (cached) =>
           cached ||
           fetch(request).then((res) => {
-            if (res && res.ok && (res.type === 'basic' || res.type === 'cors')) {
+            if (res && res.ok && (res.type === 'basic' || res.type === 'cors') && !isHtml(res)) {
               const copy = res.clone()
               caches.open(ASSET_CACHE).then((c) => c.put(request, copy)).catch(() => {})
             }
