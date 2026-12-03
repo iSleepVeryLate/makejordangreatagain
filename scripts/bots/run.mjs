@@ -19,15 +19,18 @@ const DRILLS = {
   match: () => import('./drills/match.mjs'),
   'monopoly-lobby': () => import('./drills/monopoly-lobby.mjs'),
   'live-updates': () => import('./drills/live-updates.mjs'),
+  'pen-strokes': () => import('./drills/pen-strokes.mjs'),
   'resign-race': () => import('./drills/resign-race.mjs'),
   'every-button': () => import('./drills/every-button.mjs'),
   'server-keeps-moving': () => import('./drills/server-keeps-moving.mjs'),
   'seat-hold': () => import('./drills/seat-hold.mjs'),
   'same-instant': () => import('./drills/same-instant.mjs'),
   'mundass-leavers': () => import('./drills/mundass-leavers.mjs'),
+  'draw-game': () => import('./drills/draw-game.mjs'),
   'browser-seat': () => import('./drills/browser-seat.mjs'),
   'browser-slow-server': () => import('./drills/browser-slow-server.mjs'),
   'browser-mundass': () => import('./drills/browser-mundass.mjs'),
+  'browser-draw': () => import('./drills/browser-draw.mjs'),
   'browser-invite': () => import('./drills/browser-invite.mjs'),
 }
 

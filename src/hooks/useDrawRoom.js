@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabaseClient.js'
 import { reportActionFailure } from '../lib/report.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useHeartbeat } from './useHeartbeat.js'
+import { isOlder, latestOnly } from '../lib/sync/seqGate.js'
+import { serverNow, seedFromRowTimestamp } from '../lib/sync/serverClock.js'
 
 // Real-time sync for a Draw & Guess room. Mirrors useMatch.js's transport (row
 // subscription + a safety-net poll + presence) but for an N-player room, and adds
@@ -15,9 +17,17 @@ import { useHeartbeat } from './useHeartbeat.js'
 //      still fan out by type.
 //
 //   2. A timer driver: a 1s tick that calls the idempotent draw_advance() RPC
-//      once the local clock passes phase_ends_at. There is no per-room server
-//      cron, so the clients themselves pump the state machine; the server
-//      re-checks the deadline and the row lock makes concurrent calls safe.
+//      once the SERVER's clock passes phase_ends_at. Any player's screen may do
+//      this (the server re-checks the deadline and the row lock makes concurrent
+//      calls safe), and the server's own 5-second timer does it too if no screen
+//      does (migration 0029).
+//
+// Three rules keep every player looking at the same game (migration 0033):
+//   * never go backwards — a room row older than the one on screen is ignored
+//     (draw_rooms.seq), and a slow player-list read never replaces a newer one;
+//   * one clock — deadlines are compared with the server's time, not the phone's;
+//   * a link is a way in — opening a room you are not in joins it (draw_enter),
+//     even after the game has started.
 
 const PLAYER_SEL = '*, profile:profiles(id,username,global_name,avatar_url)'
 const POLL_MS = 4000
@@ -42,7 +52,10 @@ export function useDrawRoom(roomId) {
   const connRef = useRef('connecting')
   const bcastRef = useRef(null) // the broadcast channel
   const listenersRef = useRef(new Set()) // inbound broadcast handlers
-  const advancedForRef = useRef(null) // phase_ends_at we've already pumped
+  // the deadline we last asked the server to act on, and when we asked
+  const pumpRef = useRef({ deadline: null, at: 0, busy: false })
+  const playersGate = useRef(latestOnly())
+  const enterTriedRef = useRef(false)
 
   const setConn = useCallback((s) => {
     connRef.current = s
@@ -51,7 +64,9 @@ export function useDrawRoom(roomId) {
 
   const applyRoom = useCallback((row) => {
     if (!row) return
+    seedFromRowTimestamp(row.updated_at)
     setRoom((prev) => {
+      if (isOlder(prev, row)) return prev // an older picture of the game: ignore it
       const next = { ...(prev || {}), ...row }
       roomRef.current = next
       return next
@@ -59,12 +74,14 @@ export function useDrawRoom(roomId) {
   }, [])
 
   const fetchPlayers = useCallback(async () => {
+    const ticket = playersGate.current.ticket()
     const { data } = await supabase
       .from('draw_players')
       .select(PLAYER_SEL)
       .eq('room_id', roomId)
       .order('joined_at', { ascending: true })
-    if (data) setPlayers(data)
+    // a slow read that lands after a newer one must not put the scores back
+    if (data && playersGate.current.accept(ticket)) setPlayers(data)
   }, [roomId])
 
   const fetchRoom = useCallback(
@@ -82,17 +99,36 @@ export function useDrawRoom(roomId) {
         return
       }
       if (!data) {
-        if (!silent) {
-          setError('Room not found')
+        // A room I am not in is invisible to me once its game has started. If I
+        // got here by a link, the link is my way in: ask to enter (once), then
+        // read again. The reason for a refusal is shown in the player's language.
+        if (!roomRef.current && myId && !enterTriedRef.current) {
+          enterTriedRef.current = true
+          const { data: entry, error: enterErr } = await supabase.rpc('draw_enter', { p_room: roomId })
+          if (!enterErr && entry?.ok) {
+            const again = await supabase.from('draw_rooms').select('*').eq('id', roomId).maybeSingle()
+            if (again.data) {
+              applyRoom(again.data)
+              fetchPlayers()
+              setError('')
+              setLoading(false)
+              return
+            }
+          }
+          setError(entry?.reason || 'not_found') // 'full' | 'ended' | 'not_found'
+          setLoading(false)
+          return
+        }
+        if (!silent && !roomRef.current) {
+          setError('not_found')
           setLoading(false)
         }
         return
       }
-      roomRef.current = data
-      setRoom(data)
+      applyRoom(data) // goes through the never-go-backwards check
       if (!silent) setLoading(false)
     },
-    [roomId],
+    [roomId, myId, applyRoom, fetchPlayers],
   )
 
   const refetch = useCallback(async () => {
@@ -114,7 +150,10 @@ export function useDrawRoom(roomId) {
     setLoading(true)
     setConn('connecting')
     roomRef.current = null
-    advancedForRef.current = null
+    setRoom(null)
+    setError('')
+    pumpRef.current = { deadline: null, at: 0, busy: false }
+    enterTriedRef.current = false
     fetchRoom()
     fetchPlayers()
 
@@ -166,33 +205,46 @@ export function useDrawRoom(roomId) {
     }
     const interval = setInterval(tick, POLL_MS)
 
-    // 1s tick purely to pump the deadline-driven state machine.
+    // 1s tick purely to pump the deadline-driven state machine. Uses the SERVER's
+    // clock. Asks again if the game has not moved on a moment later: the old code
+    // marked a deadline "done" before asking and never retried, so one failed
+    // request (or a phone clock a few seconds fast) froze the phase.
     const driver = setInterval(() => {
       const r = roomRef.current
       if (!r || r.status === 'finished' || !r.phase_ends_at) return
       if (!['choosing', 'drawing', 'reveal'].includes(r.phase)) return
-      if (Date.now() < new Date(r.phase_ends_at).getTime()) return
-      if (advancedForRef.current === r.phase_ends_at) return // already pumped this deadline
-      advancedForRef.current = r.phase_ends_at
+      const now = serverNow()
+      if (now < new Date(r.phase_ends_at).getTime()) return
+      const pump = pumpRef.current
+      if (pump.busy) return
+      if (pump.deadline === r.phase_ends_at && Date.now() - pump.at < 1500) return // just asked; give it a moment
+      pumpRef.current = { deadline: r.phase_ends_at, at: Date.now(), busy: true }
       supabase.rpc('draw_advance', { p_room: roomId }).then(
         ({ data, error }) => {
+          pumpRef.current.busy = false
           if (error) reportActionFailure('draw', 'advance', error.message)
           if (data) applyRoom(data)
         },
-        () => reportActionFailure('draw', 'advance', 'unreachable'),
+        () => {
+          pumpRef.current.busy = false
+          reportActionFailure('draw', 'advance', 'unreachable')
+        },
       )
     }, 1000)
 
     const onVisible = () => {
       if (!document.hidden) refetch()
     }
+    const onOnline = () => refetch()
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onOnline)
 
     return () => {
       clearTimeout(debounce)
       clearInterval(interval)
       clearInterval(driver)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onOnline)
       supabase.removeChannel(ch)
       supabase.removeChannel(bc)
       bcastRef.current = null
