@@ -10,6 +10,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
 import { commitWithRetry } from '../_shared/commitRetry.ts'
 import {
+  applyAbsences,
   applyAction,
   startGame,
   MIN_PLAYERS,
@@ -70,13 +71,29 @@ Deno.serve(async (req) => {
     const anon = Deno.env.get('SUPABASE_ANON_KEY')!
     const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
-    const authHeader = req.headers.get('Authorization') || ''
-    const jwt = authHeader.replace('Bearer ', '').trim()
-    if (!jwt) return json({ error: 'Not authenticated' }, 401)
-    const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } } })
-    const { data: { user }, error: userErr } = await userClient.auth.getUser(jwt)
-    if (userErr || !user) return json({ error: 'Not authenticated' }, 401)
-    uid = user.id
+    // Server-driven tick (pump_mundass_deadlines, migration 0032): the database's
+    // 5-second timer has no user, so it authenticates with a shared secret
+    // instead. This path may ONLY drive 'tick' — which advances an overdue
+    // meeting stage and takes out players whose seat has lapsed, and never acts
+    // "as" anyone. Every other action still needs a real signed-in member.
+    const tickSecret = req.headers.get('x-tick-secret')
+    const isServerTick =
+      body?.server_tick === true &&
+      action === 'tick' &&
+      !!tickSecret &&
+      tickSecret === Deno.env.get('TICK_SECRET')
+
+    if (isServerTick) {
+      uid = '00000000-0000-0000-0000-000000000000'
+    } else {
+      const authHeader = req.headers.get('Authorization') || ''
+      const jwt = authHeader.replace('Bearer ', '').trim()
+      if (!jwt) return json({ error: 'Not authenticated' }, 401)
+      const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } } })
+      const { data: { user }, error: userErr } = await userClient.auth.getUser(jwt)
+      if (userErr || !user) return json({ error: 'Not authenticated' }, 401)
+      uid = user.id
+    }
 
     const admin = createClient(url, service)
     const { data: snap, error: loadErr } = await admin.rpc('mundass_load', { p_room: roomId })
@@ -91,7 +108,7 @@ Deno.serve(async (req) => {
     const room = snap.room
     // deno-lint-ignore no-explicit-any
     const players: any[] = snap.players || []
-    if (!players.some((p) => p.profile_id === uid)) {
+    if (!isServerTick && !players.some((p) => p.profile_id === uid)) {
       outcome = 'rejected'
       return json({ rejected: true, error: 'not_in_room', room, players })
     }
@@ -144,7 +161,7 @@ Deno.serve(async (req) => {
         const r = st.room
         // deno-lint-ignore no-explicit-any
         const ps: any[] = st.players || []
-        if (!ps.some((p) => p.profile_id === uid)) {
+        if (!isServerTick && !ps.some((p) => p.profile_id === uid)) {
           return { reply: { rejected: true, error: 'not_in_room', room: r, players: ps } }
         }
         const ctx: Ctx = {
@@ -154,10 +171,23 @@ Deno.serve(async (req) => {
           now: Date.now(),
           rand: Math.random,
         }
+        // A tick (from the server's timer, or from any player's screen) also takes
+        // out of the game anyone whose seat is gone but who is still "alive": they
+        // pressed Leave, or went silent past the 2-minute seat hold. Without this
+        // a closed tab stayed alive forever and the game could not finish.
+        let leftChanged = false
+        if (action === 'tick') {
+          const absent = ps.filter((p) => p.is_present === false).map((p) => p.profile_id as string)
+          leftChanged = applyAbsences(ctx, absent)
+        }
         const result = applyAction(ctx, uid, { type: action, ...body } as Action)
-        if (!result.ok) return { reply: { rejected: true, error: result.error, room: r, players: ps } }
-        if (!result.changed) return { reply: { room: r, players: ps } }
-        return { expectedSeq: r.seq, patch: buildPatch(result.state, result.secrets) }
+        if (!result.ok) {
+          // (a tick on a game that the absences just ended reports game_over: the end still has to be saved)
+          if (leftChanged) return { expectedSeq: r.seq, patch: buildPatch(ctx.state, ctx.secrets) }
+          return { reply: { rejected: true, error: result.error, room: r, players: ps } }
+        }
+        if (!result.changed && !leftChanged) return { reply: { room: r, players: ps } }
+        return { expectedSeq: r.seq, patch: buildPatch(ctx.state, ctx.secrets) }
       },
       commit: async (seq, patch) => {
         const { data, error } = await admin.rpc('mundass_commit', { p_room: roomId, p_expected_seq: seq, p_patch: patch })

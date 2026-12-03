@@ -621,7 +621,9 @@ const MundassCanvas = forwardRef(function MundassCanvas(
       const st = stateRef.current || {}
       const meSecret = meRef.current || {}
       const alive = st.alive || {}
-      const iAmGhost = alive[myId] === false
+      // not alive in a dealt game = ghost (killed, left, or never dealt in)
+      const dealt = Object.keys(alive).length > 0
+      const iAmGhost = dealt && alive[myId] !== true
       const isMundass = meSecret.role === 'mundass'
       const pos = posRef.current
 
@@ -636,8 +638,9 @@ const MundassCanvas = forwardRef(function MundassCanvas(
         flashRef.current = now + 950
         flashStrongRef.current = true
       }
-      if (alive[myId] !== false) wasAliveRef.current = true
-      else wasAliveRef.current = false
+      // only someone actually dealt in and alive can later "die" (no death flash
+      // for a spectator who was never in the game)
+      wasAliveRef.current = dealt && alive[myId] === true
 
       // ---- movement with acceleration ----
       let ix = 0
@@ -709,7 +712,7 @@ const MundassCanvas = forwardRef(function MundassCanvas(
         const mates = new Set(meSecret.mates || [])
         let best = KILL_RADIUS
         for (const [uid, peer] of peersRef.current) {
-          if (mates.has(uid) || alive[uid] === false || peer.ghost) continue
+          if (mates.has(uid) || alive[uid] !== true || peer.ghost) continue
           const d = dist(pos.x, pos.y, peer.x, peer.y)
           if (d <= best) { best = d; killTarget = uid }
         }

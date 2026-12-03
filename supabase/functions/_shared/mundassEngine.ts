@@ -452,3 +452,30 @@ export function applyAction(ctx: Ctx, caller: string, action: Action): EngineRes
       return fail('unknown_action')
   }
 }
+
+/**
+ * Take out of the game everyone who has given up their seat but is still alive.
+ *
+ * `absent` is the members whose seat is gone — they pressed Leave, or they were
+ * silent past the seat hold (see migration 0031). Before this existed the engine
+ * only learned about a leaver if their own browser sent the `leave` action,
+ * which it never did: a closed tab left the player "alive" forever. They could
+ * not be killed or voted on by anyone who could no longer see them, their tasks
+ * never finished, and they kept counting toward the alive totals — so the game
+ * could not reach a win by tasks or by numbers.
+ *
+ * Each is removed exactly as if they had pressed Leave (quiet death, unfinished
+ * real tasks leave the total, a vote in progress is re-checked, win conditions
+ * are re-checked). Stops as soon as the game ends. Returns true if anything
+ * changed. Mutates ctx.
+ */
+export function applyAbsences(ctx: Ctx, absent: string[]): boolean {
+  let changed = false
+  for (const uid of absent) {
+    if (ctx.state.phase !== 'playing' && ctx.state.phase !== 'meeting') break
+    if (ctx.state.alive[uid] !== true) continue
+    const r = applyAction(ctx, uid, { type: 'leave' })
+    if (r.ok && r.changed) changed = true
+  }
+  return changed
+}

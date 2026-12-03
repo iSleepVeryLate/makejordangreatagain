@@ -5,6 +5,7 @@ import {
   assertFalse,
 } from 'https://deno.land/std@0.224.0/assert/mod.ts'
 import {
+  applyAbsences,
   applyAction,
   DEFAULT_SETTINGS,
   mundassCount,
@@ -481,4 +482,76 @@ Deno.test('actions are rejected once the game has ended', () => {
   g.act(g.mundass(), { type: 'leave' })
   assertEquals(g.state.phase, 'ended')
   assertEquals(g.act(g.crew()[0], { type: 'emergency' }).error, 'game_over')
+})
+
+// ---------- absences (a closed tab / a seat that lapsed) ----------
+
+Deno.test('a player whose seat lapsed is taken out exactly like a leaver', () => {
+  const g = new G(6)
+  const gone = g.crew()[0]
+  const before = g.state.tasksTotal
+  assert(applyAbsences(g.ctx(), [gone]))
+  assertEquals(g.state.alive[gone], false)
+  assertEquals(g.state.tasksTotal, before - g.settings.tasksPerPlayer)
+  assertEquals(g.state.phase, 'playing')
+})
+
+Deno.test('nobody absent, or the absent already out: nothing changes', () => {
+  const g = new G(6)
+  assertFalse(applyAbsences(g.ctx(), []))
+  const gone = g.crew()[0]
+  applyAbsences(g.ctx(), [gone])
+  const snapshot = JSON.stringify(g.state)
+  assertFalse(applyAbsences(g.ctx(), [gone]))
+  assertEquals(JSON.stringify(g.state), snapshot)
+})
+
+Deno.test('someone who was never dealt in is ignored', () => {
+  const g = new G(5)
+  const snapshot = JSON.stringify(g.state)
+  assertFalse(applyAbsences(g.ctx(), ['latecomer-not-in-game']))
+  assertEquals(JSON.stringify(g.state), snapshot)
+})
+
+Deno.test('the mundass walking away ends the game for the crew', () => {
+  const g = new G(5)
+  assert(applyAbsences(g.ctx(), [g.mundass()]))
+  assertEquals(g.state.phase, 'ended')
+  assertEquals(g.state.winner, 'crew')
+})
+
+Deno.test('enough crew walking away hands the mundass the win, and it stops there', () => {
+  const g = new G(5) // 1 mundass, 4 crew
+  const crew = g.crew()
+  assert(applyAbsences(g.ctx(), crew)) // all four listed; the game ends once numbers are level
+  assertEquals(g.state.phase, 'ended')
+  assertEquals(g.state.winner, 'mundass')
+  // the ones after the game ended were left untouched
+  assert(crew.some((id) => g.state.alive[id] === true))
+})
+
+Deno.test('a vote no longer waits for someone who has gone', () => {
+  const g = new G(6)
+  const crew = g.crew()
+  g.act(crew[0], { type: 'emergency' })
+  g.advance(g.settings.discussionSecs * 1000 + 1)
+  g.act(crew[0], { type: 'tick' })
+  assertEquals(g.state.meeting?.stage, 'voting')
+  const absent = crew[1]
+  for (const id of g.ids) if (id !== absent) g.act(id, { type: 'vote', target: 'skip' })
+  assertEquals(g.state.meeting?.stage, 'voting', 'still waiting for the one who is gone')
+  assert(applyAbsences(g.ctx(), [absent]))
+  assert(g.state.meeting?.stage !== 'voting', 'the vote closes as soon as they are taken out')
+})
+
+Deno.test('the game can now finish by tasks after a crew member vanishes', () => {
+  const g = new G(5)
+  const crew = g.crew()
+  const gone = crew[0]
+  // everyone else finishes everything: without the absence the bar can never fill
+  for (const id of crew.slice(1)) for (const t of g.secrets[id].tasks) g.act(id, { type: 'task_done', taskId: t.id })
+  assertEquals(g.state.phase, 'playing', 'stuck: the missing player still owes tasks')
+  assert(applyAbsences(g.ctx(), [gone]))
+  assertEquals(g.state.phase, 'ended')
+  assertEquals(g.state.winner, 'crew')
 })
