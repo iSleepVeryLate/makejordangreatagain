@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "node --test \"src/**/*.test.js\"",
     "check:migrations": "node scripts/check-migrations.mjs",
-    "test:engine": "deno test supabase/functions/_shared/"
+    "test:engine": "deno test supabase/functions/_shared/",
+    "check:bots": "node scripts/check-bots.mjs",
+    "bots": "node scripts/bots/run.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
@@ -24,6 +26,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",
+    "puppeteer-core": "^24.43.1",
     "vite": "^5.4.8"
   }
 }
