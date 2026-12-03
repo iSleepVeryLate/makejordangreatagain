@@ -21,6 +21,7 @@ const DRILLS = {
   'live-updates': () => import('./drills/live-updates.mjs'),
   'resign-race': () => import('./drills/resign-race.mjs'),
   'every-button': () => import('./drills/every-button.mjs'),
+  'server-keeps-moving': () => import('./drills/server-keeps-moving.mjs'),
   'browser-invite': () => import('./drills/browser-invite.mjs'),
 }
 
