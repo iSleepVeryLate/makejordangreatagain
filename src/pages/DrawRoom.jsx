@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { useLang } from '../context/LanguageContext.jsx'
 import { useDrawRoom } from '../hooks/useDrawRoom.js'
+import { serverNow } from '../lib/sync/serverClock.js'
 import AppNav from '../components/AppNav.jsx'
 import Avatar from '../components/Avatar.jsx'
 import Confetti from '../components/Confetti.jsx'
@@ -33,12 +34,13 @@ export default function DrawRoom() {
   const [secret, setSecret] = useState(null) // drawer-only { phase, choices, word }
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [nowTs, setNowTs] = useState(() => Date.now())
+  // the countdown runs on the server's clock, so every player sees the same number
+  const [nowTs, setNowTs] = useState(() => serverNow())
   const joinedRef = useRef(false)
   const closedToastRef = useRef(false)
 
   useEffect(() => {
-    const i = setInterval(() => setNowTs(Date.now()), 1000)
+    const i = setInterval(() => setNowTs(serverNow()), 1000)
     return () => clearInterval(i)
   }, [])
 
@@ -142,7 +144,7 @@ export default function DrawRoom() {
         <AppNav />
         <main className="app-main"><div className="app-wrap center">
           <div className="empty-state">
-            {t('draw.notFound')}
+            {error === 'full' ? t('draw.full') : error === 'ended' ? t('draw.ended') : t('draw.notFound')}
             <div style={{ marginTop: 18 }}><Link className="btn btn-green btn-sm" to="/draw">{t('draw.backHome')}</Link></div>
           </div>
         </div></main>

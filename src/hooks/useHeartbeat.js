@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
+import { noteServerTime } from '../lib/sync/serverClock.js'
 
 // "I am still here" check-in, shared by every room hook.
 //
@@ -32,8 +33,12 @@ let legacy = false
 
 function checkIn(system, roomId) {
   const args = { p_system: system, p_room: roomId }
+  const sentAt = Date.now()
   supabase.rpc(legacy ? 'room_heartbeat' : 'room_beat', args).then(
-    ({ error }) => {
+    ({ data, error }) => {
+      // room_beat answers with the server's time: that round trip is what keeps
+      // every player's countdown in step (src/lib/sync/serverClock.js).
+      if (!error && data?.server_now) noteServerTime(data.server_now, sentAt, Date.now())
       if (!error || legacy) return
       const missing = error.code === 'PGRST202' || error.code === '42883' || /could not find the function/i.test(error.message || '')
       if (missing) {

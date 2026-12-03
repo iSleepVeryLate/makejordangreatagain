@@ -3,8 +3,20 @@ import { Eraser, Undo2, Trash2 } from 'lucide-react'
 
 // Shared whiteboard. The drawer's pointer movements are broadcast as normalised
 // (0..1) line segments over the room's ephemeral channel; everyone else replays
-// them. Nothing is persisted — strokes live only in memory for the round. A late
-// joiner asks for a full snapshot via { t:'req' } and the drawer answers { t:'sync' }.
+// them. Nothing is persisted — strokes live only in memory for the round.
+//
+// Catching up. Anyone who missed part of the drawing (joined late, refreshed,
+// came back from another app) asks for the whole board with { t:'req' } and gets
+// { t:'sync', strokes, rk } back. Three things make that dependable:
+//   * whoever HAS the drawing answers — the drawer at once, anyone else after a
+//     short random wait unless an answer has already gone out. (It used to be
+//     the drawer only; and because the handler below is created once, it kept
+//     the `canDraw` of the very first turn, so from the second drawer onward
+//     nobody answered at all and a reconnecting player saw a blank board.)
+//   * the request is repeated when the tab comes back to the front or the
+//     connection returns — not just once when the board first appears;
+//   * `rk` (the round) is carried on both, so a late answer from the previous
+//     round can never paint itself onto the new one.
 
 const PALETTE = ['#15171b', '#e4002b', '#188a3d', '#2563eb', '#f0b428', '#a25bff', '#ffffff']
 const SIZES = [3, 7, 14]
@@ -24,6 +36,16 @@ export default function DrawCanvas({ canDraw, roundKey, sendBroadcast, onMessage
   const sizeRef = useRef(size)
   useEffect(() => { colorRef.current = color }, [color])
   useEffect(() => { sizeRef.current = size }, [size])
+  // the message handler is created once, so it reads these through refs
+  const canDrawRef = useRef(canDraw)
+  const roundKeyRef = useRef(roundKey)
+  canDrawRef.current = canDraw
+  roundKeyRef.current = roundKey
+  const answerTimerRef = useRef(null)
+
+  // Sharper than 2x buys nothing on a line drawing and costs a lot of memory and
+  // redraw time on high-density phone screens.
+  const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1)
 
   // ---- rendering ----
   const sizeCanvas = () => {
@@ -31,7 +53,7 @@ export default function DrawCanvas({ canDraw, roundKey, sendBroadcast, onMessage
     const wrap = wrapRef.current
     if (!cv || !wrap) return
     const rect = wrap.getBoundingClientRect()
-    const dpr = window.devicePixelRatio || 1
+    const dpr = pixelRatio()
     cv.width = Math.round(rect.width * dpr)
     cv.height = Math.round(rect.height * dpr)
     cv.style.height = `${rect.width * 0.62}px` // 1:0.62 board
@@ -45,7 +67,7 @@ export default function DrawCanvas({ canDraw, roundKey, sendBroadcast, onMessage
 
   const px = () => {
     const cv = canvasRef.current
-    const dpr = window.devicePixelRatio || 1
+    const dpr = pixelRatio()
     return { w: cv.width / dpr, h: cv.height / dpr }
   }
 
@@ -105,22 +127,43 @@ export default function DrawCanvas({ canDraw, roundKey, sendBroadcast, onMessage
         strokesRef.current = []
         redraw()
       } else if (p.t === 'sync' && Array.isArray(p.strokes)) {
-        strokesRef.current = p.strokes
-        redraw()
-      } else if (p.t === 'req') {
-        // only the drawer answers, and only if they have something to share
-        if (canDraw && strokesRef.current.length) {
-          sendBroadcast({ t: 'sync', strokes: strokesRef.current })
+        if (p.rk && p.rk !== roundKeyRef.current) return // an answer for another round
+        clearTimeout(answerTimerRef.current) // someone has answered: no need for mine
+        // Never swap a fuller board for an emptier one unless it comes from an
+        // undo (which the drawer sends with no request behind it).
+        if (!p.reply || p.strokes.length >= strokesRef.current.length) {
+          strokesRef.current = p.strokes
+          redraw()
         }
+      } else if (p.t === 'req') {
+        if (p.rk && p.rk !== roundKeyRef.current) return
+        if (!strokesRef.current.length) return // nothing to share
+        const answer = () => sendBroadcast({ t: 'sync', reply: true, rk: roundKeyRef.current, strokes: strokesRef.current })
+        clearTimeout(answerTimerRef.current)
+        // the drawer answers at once; anyone else who has the drawing answers
+        // after a short random wait, unless an answer went out in the meantime
+        if (canDrawRef.current) answer()
+        else answerTimerRef.current = setTimeout(answer, 250 + Math.random() * 450)
       }
     })
 
-    // a fresh (re)mounted viewer asks for the current board
-    if (!canDraw) sendBroadcast({ t: 'req' })
+    // Ask for the current board: shortly after appearing (the channel needs a
+    // moment to connect), and again whenever the tab or the connection comes back.
+    const ask = () => sendBroadcast({ t: 'req', rk: roundKeyRef.current })
+    const firstAsk = setTimeout(ask, 500)
+    const secondAsk = setTimeout(() => { if (!strokesRef.current.length) ask() }, 2200)
+    const onVisible = () => { if (!document.hidden) ask() }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', ask)
 
     return () => {
       ro.disconnect()
       off()
+      clearTimeout(firstAsk)
+      clearTimeout(secondAsk)
+      clearTimeout(answerTimerRef.current)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', ask)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -179,7 +222,7 @@ export default function DrawCanvas({ canDraw, roundKey, sendBroadcast, onMessage
   const undo = () => {
     strokesRef.current.pop()
     redraw()
-    sendBroadcast({ t: 'sync', strokes: strokesRef.current })
+    sendBroadcast({ t: 'sync', rk: roundKeyRef.current, strokes: strokesRef.current })
   }
 
   return (

@@ -256,6 +256,8 @@ export const STRINGS = {
   'draw.needTwo': { en: 'Need at least 2 players.', ar: 'تحتاج إلى لاعبَين على الأقل.' },
   'draw.linkCopied': { en: 'Invite link copied', ar: 'تم نسخ رابط الدعوة' },
   'draw.notFound': { en: "This room isn't available.", ar: 'هذه الغرفة غير متاحة.' },
+  'draw.full': { en: 'This room is full (16 players).', ar: 'هذه الغرفة ممتلئة (١٦ لاعبًا).' },
+  'draw.ended': { en: 'That game has already ended.', ar: 'انتهت تلك اللعبة بالفعل.' },
   'draw.backHome': { en: 'Back to Draw & Guess', ar: 'العودة إلى ارسم وخمّن' },
   'draw.gameOver': { en: 'Game over!', ar: 'انتهت اللعبة!' },
   'draw.playAgain': { en: 'Play again', ar: 'العب مجددًا' },
