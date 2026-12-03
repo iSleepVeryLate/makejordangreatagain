@@ -33,6 +33,8 @@ button{font:inherit;color:inherit}
 .top{padding-block:28px 14px}
 .top h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
 .top p{color:var(--ink-2);max-width:68ch;margin-top:8px}
+.top p b{color:var(--ink)}
+.chosen{display:inline-block;vertical-align:2px;margin-inline-start:6px;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--on-ink);font-size:12px;font-weight:800;letter-spacing:.02em}
 
 /* ---------- switches ---------- */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -100,15 +102,15 @@ html.is-full .look.is-shot .stage{overflow:auto;-webkit-overflow-scrolling:touch
 <header class="top gut">
   <div class="inner">
     <h1>Three looks for Jordan Stand Tall</h1>
-    <p>Same words, same eight games, same real numbers. Only the style changes. These are samples: nothing on the live site has changed.</p>
+    <p><b>Chosen on 3 December 2026: look B, Heritage.</b> A and C stay here for comparison. All three carry the same words, the same eight games and the same real numbers; only the style changes. Nothing on the live site has changed yet.</p>
   </div>
 </header>
 
 <div class="bar gut">
   <div class="inner bar-in">
     <div class="seg pick" role="group" aria-label="Which look">
-      <button type="button" data-pick="a" aria-pressed="true">A<span class="nm"> · Dark</span></button>
-      <button type="button" data-pick="b" aria-pressed="false">B<span class="nm"> · Heritage</span></button>
+      <button type="button" data-pick="a" aria-pressed="false">A<span class="nm"> · Dark</span></button>
+      <button type="button" data-pick="b" aria-pressed="true">B<span class="nm"> · Heritage</span></button>
       <button type="button" data-pick="c" aria-pressed="false">C<span class="nm"> · Game night</span></button>
     </div>
     <div class="seg" role="group" aria-label="Screen size">
@@ -124,7 +126,7 @@ html.is-full .look.is-shot .stage{overflow:auto;-webkit-overflow-scrolling:touch
 </div>
 
 <main class="board gut" id="board">
-  <section class="look is-picked" data-id="a">
+  <section class="look" data-id="a">
     <div class="look-head">
       <span class="letter" aria-hidden="true">A</span>
       <div>
@@ -135,11 +137,11 @@ html.is-full .look.is-shot .stage{overflow:auto;-webkit-overflow-scrolling:touch
     </div>
     <div class="stage"><div class="scaler"><iframe title="Look A, Polished dark" loading="eager"></iframe></div><p class="miss">This preview could not load here. Open <b>a-polished-dark.html</b> directly instead.</p></div>
   </section>
-  <section class="look" data-id="b">
+  <section class="look is-picked" data-id="b">
     <div class="look-head">
       <span class="letter" aria-hidden="true">B</span>
       <div>
-        <h2>Heritage</h2>
+        <h2>Heritage <span class="chosen">Chosen</span></h2>
         <p>Warm and light: sandstone, Petra rose, arches and woven patterns. Feels like Jordan, less like a tech site.</p>
         <button type="button" class="open" data-open="b">Open full size</button>
       </div>
@@ -160,7 +162,7 @@ html.is-full .look.is-shot .stage{overflow:auto;-webkit-overflow-scrolling:touch
 </main>
 
 <p class="foot-note gut"><span class="inner" style="display:block">
-  <b>How to read this.</b> The member and online numbers are the real figures from the day these were made (329 members, 38 online); on the live site they update by themselves. Buttons inside the samples are not connected to anything yet. You can pick one look, or mix: for example the arches from B on the dark background of A.
+  <b>How to read this.</b> The member and online numbers are the real figures from the day these were made (329 members, 38 online); on the live site they update by themselves. Buttons inside the samples are not connected to anything yet. Look B was chosen for the new site. A and C are kept here so parts of them can still be borrowed later.
 </span></p>
 <!--@/page-->
 
@@ -172,7 +174,7 @@ html.is-full .look.is-shot .stage{overflow:auto;-webkit-overflow-scrolling:touch
   var WIDTH = { phone: 375, computer: 1280 };
   var GUESS = { phone: 7200, computer: 6100 };
   var bundle = window.JST_BUNDLE || null, fonts = window.JST_FONTS || {};
-  var state = { device: 'phone', lang: 'en', pick: 'a', full: null };
+  var state = { device: 'phone', lang: 'en', pick: 'b', full: null };
   var heights = { a: {}, b: {}, c: {} }, ready = {}, shot = {};
   var root = document.documentElement, bar = document.querySelector('.bar');
 

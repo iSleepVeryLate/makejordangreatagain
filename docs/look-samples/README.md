@@ -2,6 +2,8 @@
 
 Three sample home pages for the owner to choose from (Stage 2 of the rebuild plan). **Samples only: nothing here is used by the live site.**
 
+**Decision, 3 December 2026: the owner chose B, Heritage** (his words: "Go with B"). The site's design kit should be built from `b-heritage.html`. A and C are kept for reference and for borrowing parts later.
+
 | File | Direction |
 | --- | --- |
 | `a-polished-dark.html` | Today's dark look with the flag green and red, tidied up and made consistent. |
