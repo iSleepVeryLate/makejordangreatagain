@@ -39,6 +39,8 @@ function settingsOf(room: any): Settings {
     votingSecs: room.voting_seconds ?? 30,
     killCooldownSecs: room.kill_cooldown_seconds ?? 25,
     tasksPerPlayer: room.tasks_per_player ?? 4,
+    // fair play: nobody "finishes" two tasks within 3 s (see mundassEngine Settings)
+    taskMinGapSecs: 3,
   }
 }
 

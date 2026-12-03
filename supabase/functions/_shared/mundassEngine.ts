@@ -10,6 +10,15 @@ export interface Settings {
   votingSecs: number
   killCooldownSecs: number
   tasksPerPlayer: number
+  /**
+   * Fair play: the least time between two finished tasks by the same player (and
+   * between the start of the game and their first). Tasks are little games played
+   * in the browser, so the server cannot watch one being played — but it can
+   * refuse a player who "finishes" them faster than anyone could walk between two
+   * stations. 0 / undefined = off (the default, so rule tests are unaffected);
+   * the live function sets it.
+   */
+  taskMinGapSecs?: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -50,6 +59,7 @@ export interface Secret {
   killCooldownUntil: number // epoch ms
   emergencyUsed: boolean
   vote: string | null // uid | 'skip' | null (cleared each meeting)
+  lastTaskAt?: number // epoch ms of this player's last finished task (fair-play pacing)
 }
 
 export interface Body {
@@ -406,6 +416,13 @@ export function applyAction(ctx: Ctx, caller: string, action: Action): EngineRes
       const t = me.tasks.find((x) => x.id === action.taskId)
       if (!t) return fail('not_your_task')
       if (t.done) return okr(false) // idempotent
+      // fair-play pacing (see Settings.taskMinGapSecs)
+      const gapMs = (settings.taskMinGapSecs || 0) * 1000
+      if (gapMs > 0) {
+        const since = Math.max(me.lastTaskAt || 0, state.startedAt || 0)
+        if (since && now - since < gapMs) return fail('too_fast')
+      }
+      me.lastTaskAt = now
       t.done = true
       if (!me.fake) {
         state.tasksDone++
