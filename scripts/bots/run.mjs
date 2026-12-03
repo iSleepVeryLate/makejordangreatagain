@@ -23,6 +23,7 @@ const DRILLS = {
   'every-button': () => import('./drills/every-button.mjs'),
   'server-keeps-moving': () => import('./drills/server-keeps-moving.mjs'),
   'seat-hold': () => import('./drills/seat-hold.mjs'),
+  'same-instant': () => import('./drills/same-instant.mjs'),
   'browser-seat': () => import('./drills/browser-seat.mjs'),
   'browser-slow-server': () => import('./drills/browser-slow-server.mjs'),
   'browser-invite': () => import('./drills/browser-invite.mjs'),
@@ -57,19 +58,25 @@ try {
   if (Object.values(before).some((n) => n > 0)) console.log(`Cleared leftovers from an earlier run: ${JSON.stringify(before)}`)
   if (flags.has('--cleanup')) process.exit(0)
 
-  for (const name of names) {
-    const drill = await DRILLS[name]()
+  // Sign the robots in ONCE for the whole run (the sign-in service allows only a
+  // few dozen sign-ins every five minutes) and hand each drill as many as it needs.
+  const drills = []
+  for (const name of names) drills.push(await DRILLS[name]())
+  open = await openBots(Math.max(...drills.map((d) => d.needs)))
+
+  for (const drill of drills) {
     report.section(drill.title)
-    open = await openBots(drill.needs)
     try {
-      await drill.run({ bots: open, botIds, report, openBot })
+      await drill.run({ bots: open.slice(0, drill.needs), botIds, report, openBot })
     } catch (e) {
       report.ok('the drill ran to the end', false, e.message)
-    } finally {
-      await Promise.all(open.map((b) => b.close()))
-      open = []
     }
+    // each drill starts from a clean slate: no rooms, no listeners left over
+    await Promise.all(open.map((b) => b.client.removeAllChannels().catch(() => {})))
+    await cleanupBots().catch(() => {})
   }
+  await Promise.all(open.map((b) => b.close()))
+  open = []
 
   report.section('Tidy up')
   await cleanupBots()
@@ -80,7 +87,7 @@ try {
   exit = 2
 } finally {
   await Promise.all(open.map((b) => b.close().catch(() => {})))
-  if (exit === 0) await cleanupBots().catch(() => {})
+  await cleanupBots().catch(() => {}) // always, even after an abort: never leave robot rooms behind
 }
 
 if (exit === 0) {
