@@ -19,6 +19,7 @@ const DRILLS = {
   match: () => import('./drills/match.mjs'),
   'monopoly-lobby': () => import('./drills/monopoly-lobby.mjs'),
   'live-updates': () => import('./drills/live-updates.mjs'),
+  'resign-race': () => import('./drills/resign-race.mjs'),
   'browser-invite': () => import('./drills/browser-invite.mjs'),
 }
 
