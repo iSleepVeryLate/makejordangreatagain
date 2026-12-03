@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"src/**/*.test.js\""
+    "test": "node --test \"src/**/*.test.js\"",
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "test:engine": "deno test supabase/functions/_shared/"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
