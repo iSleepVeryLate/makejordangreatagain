@@ -1,24 +1,49 @@
 import { useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
 
-// Server-authoritative presence heartbeat, shared by every room hook.
+// "I am still here" check-in, shared by every room hook.
 //
-// Calls room_heartbeat() (migration 0015) on a coarse interval to record that
-// this client is still alive. The server uses the recorded last_seen to:
-//   * reap ghost players (is_present=false) when a tab crashes without leaving;
-//   * decide the 1v1 reconnect-grace window for claim_timeout / match_grace_status.
+// Calls room_beat() (migration 0031) on a coarse interval. The server uses the
+// time of the last check-in for two different things:
+//   * CONNECTED — checked in within ~45 s: "the other player is actually there".
+//   * SEATED    — the player still holds their seat. A seat is only given up by
+//     pressing Leave, or after 2 minutes of silence; and ANY check-in from a
+//     member gives the seat straight back. (Before 0031 a seat was dropped after
+//     45 s and nothing ever restored it — flipping to the Discord app for a
+//     minute quietly removed you from the game.)
 //
-// This runs ALONGSIDE Supabase Presence (which drives instant in-room UI). They
-// answer different questions: presence = "is a socket attached right now",
-// last_seen = "did this client check in within the grace window".
+// This runs ALONGSIDE Supabase Presence (which drives instant in-room UI).
 //
-// Deliberately suppressed while the tab is hidden — a backgrounded tab going
-// stale is CORRECT; that's what lets the server reap an abandoned room. A returning
-// tab re-asserts liveness immediately (visibility/online), before the next beat and
-// before any opponent's grace countdown can wrongly complete. Errors are swallowed:
-// a missed heartbeat must never toast or eject a player. (supabase.rpc() is a
-// thenable with no .catch — use .then(ok, err).)
+// Check-ins stop while the tab is hidden: phones freeze background tabs anyway,
+// and a tab that stays away SHOULD eventually lose its seat. Two details make
+// the 2 minutes fair:
+//   * one last check-in is sent as the tab goes into the background, so the
+//     clock starts from the moment the player actually left, not from up to 20 s
+//     earlier;
+//   * a returning tab checks in immediately (visibility / online), before the
+//     next interval tick.
+// Errors are swallowed: a missed check-in must never toast or eject a player.
+// (supabase.rpc() is a thenable with no .catch — use .then(ok, err).)
 const BEAT_MS = 20000
+
+// Flips to true if room_beat is not deployed (code ahead of the database);
+// room_heartbeat is the older name and is kept as an alias on the server.
+let legacy = false
+
+function checkIn(system, roomId) {
+  const args = { p_system: system, p_room: roomId }
+  supabase.rpc(legacy ? 'room_heartbeat' : 'room_beat', args).then(
+    ({ error }) => {
+      if (!error || legacy) return
+      const missing = error.code === 'PGRST202' || error.code === '42883' || /could not find the function/i.test(error.message || '')
+      if (missing) {
+        legacy = true
+        supabase.rpc('room_heartbeat', args).then(() => {}, () => {})
+      }
+    },
+    () => {},
+  )
+}
 
 export function useHeartbeat(system, roomId, enabled = true) {
   useEffect(() => {
@@ -26,22 +51,23 @@ export function useHeartbeat(system, roomId, enabled = true) {
 
     const beat = () => {
       if (typeof document !== 'undefined' && document.hidden) return
-      supabase.rpc('room_heartbeat', { p_system: system, p_room: roomId }).then(
-        () => {},
-        () => {},
-      )
+      checkIn(system, roomId)
     }
+    // Sent even though the tab is (about to be) hidden — see the note above.
+    const farewell = () => checkIn(system, roomId)
 
     beat() // assert liveness immediately on mount
     const iv = setInterval(beat, BEAT_MS)
-    const onVisible = () => { if (!document.hidden) beat() }
+    const onVisibility = () => { if (document.hidden) farewell(); else beat() }
     const onOnline = () => beat()
-    document.addEventListener('visibilitychange', onVisible)
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', farewell)
     window.addEventListener('online', onOnline)
 
     return () => {
       clearInterval(iv)
-      document.removeEventListener('visibilitychange', onVisible)
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', farewell)
       window.removeEventListener('online', onOnline)
     }
   }, [system, roomId, enabled])

@@ -48,12 +48,20 @@ export default function MonopolyRoom() {
     }
   }, [room, players, myId, refetch])
 
-  // Best-effort "I left" on unmount; the turn timer keeps the game moving anyway.
+  // Leaving the page gives up my seat only while the room is still a LOBBY. Once
+  // the game is running, going back or switching page must NOT cost the seat: it
+  // is held for 2 minutes and any check-in restores it (migration 0031). The
+  // Leave buttons still leave at once (here and in MonopolyGame).
   // NB: supabase's query builder is a thenable WITHOUT a `.catch` method (only
   // `.then`), so swallow any rejection via `.then`'s reject handler.
-  useEffect(() => {
-    return () => { supabase.rpc('monopoly_leave', { p_room: roomId }).then(() => {}, () => {}) }
+  const statusRef = useRef(null)
+  if (room?.status) statusRef.current = room.status
+  const leaveNow = useCallback(() => {
+    supabase.rpc('monopoly_leave', { p_room: roomId }).then(() => {}, () => {})
   }, [roomId])
+  useEffect(() => {
+    return () => { if (statusRef.current === 'lobby') leaveNow() }
+  }, [roomId, leaveNow])
 
   const copyLink = useCallback(() => {
     navigator.clipboard?.writeText(`${window.location.origin}/monopoly/${roomId}`)
@@ -110,7 +118,7 @@ export default function MonopolyRoom() {
           <div className="app-wrap" dir={dir}>
             <div className="draw-room-head">
               <h1><Landmark size={22} style={{ verticalAlign: '-3px', marginInlineEnd: 8 }} />{t('mono.title')}</h1>
-              <Link className="btn btn-line btn-sm" to="/monopoly">{t('mono.leave')}</Link>
+              <Link className="btn btn-line btn-sm" to="/monopoly" onClick={leaveNow}>{t('mono.leave')}</Link>
             </div>
 
             <div className="draw-lobby">
