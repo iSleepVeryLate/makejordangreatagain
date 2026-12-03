@@ -223,7 +223,7 @@ export function useMonopolyRoom(roomId) {
   // snapshot instantly (no waiting for the realtime echo). A `conflict` snapshot
   // (stale seq — someone already acted) is reconciled, never surfaced as an error.
   const sendAction = useCallback(
-    async (action, args = {}) => {
+    async function send(action, args = {}, isRetry = false) {
       const { data, error: err } = await supabase.functions.invoke('monopoly-action', {
         body: { room_id: roomId, action, ...args },
       })
@@ -239,17 +239,27 @@ export function useMonopolyRoom(roomId) {
         } catch { /* ignore */ }
         refetch()
         reportActionFailure('monopoly', action, msg || 'unreachable')
-        return { error: msg || 'Connection problem — reconnecting…' }
+        // 'slow' = the request got no answer (timed out after 12 s, or the
+        // connection dropped). Pages show it in the player's language.
+        return { error: msg || 'slow' }
       }
-      // A racing / duplicate submit (someone else's action won the seq race):
-      // reconcile silently from the snapshot, never surface as an error.
       if (data?.conflict) {
+        // Someone else's action reached the server in the same instant and ours
+        // lost the race. The server already retries this itself (commitRetry), so
+        // getting here is rare — but it must never be silent: a vote, a bid or a
+        // finished task that simply vanished is how a game "got stuck".
         applySnapshot(data.room, data.players, data.properties)
         refetch()
-        // A deadline tick losing the race is normal; a PLAYER's action being
-        // dropped is the bug we are measuring (and fixing next).
-        if (action !== 'tick') reportActionFailure('monopoly', action, 'conflict')
-        return { conflict: true }
+        // A deadline tick losing the race is normal and needs nothing.
+        if (action === 'tick') return { conflict: true }
+        // Our action was NOT applied, so sending it again is safe: the engine
+        // checks it against the new state and either accepts it or says why not.
+        if (!isRetry) {
+          await new Promise((r) => setTimeout(r, 80 + Math.random() * 140))
+          return send(action, args, true)
+        }
+        reportActionFailure('monopoly', action, 'conflict')
+        return { error: 'busy' }
       }
       // An expected rule rejection ("Not your turn", "Not enough cash", …): resync
       // from the returned snapshot so a stale UI self-corrects, then bubble the
@@ -270,6 +280,13 @@ export function useMonopolyRoom(roomId) {
     },
     [roomId, myId, applySnapshot, refetch, broadcast],
   )
+
+  // Wake the game server as soon as the room opens, so the first real action does
+  // not pay its start-up time. Has no effect on the game.
+  useEffect(() => {
+    if (!roomId || !myId) return
+    supabase.functions.invoke('monopoly-action', { body: { room_id: roomId, action: 'ping' } }).then(() => {}, () => {})
+  }, [roomId, myId])
 
   // Is THIS client the elected timer pumper? Current player if present, else the
   // lowest-seat present member. Keeps deadline ticks to a single Edge call.

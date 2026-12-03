@@ -5,6 +5,7 @@ import {
   Volume2, VolumeX, Maximize, Landmark, Flag, Box, Layers,
 } from 'lucide-react'
 import { supabase } from '../lib/supabaseClient.js'
+import { friendlyRpcError } from '../lib/rpcErrors.js'
 import { useToast } from '../context/ToastContext.jsx'
 import Confetti from '../components/Confetti.jsx'
 import MonoCelebration from './MonoCelebration.jsx'
@@ -205,9 +206,9 @@ export default function MonopolyGame({ hook, t, dir, myId }) {
     const res = await sendAction(action, args)
     busyRef.current = false
     setBusy(false)
-    if (res?.error) toast(res.error, 'error')
+    if (res?.error) toast(friendlyRpcError(res.error, t), 'error') // 'slow' / 'busy' → plain words
     return res
-  }, [sendAction, toast])
+  }, [sendAction, toast, t])
 
   // Roll wrapper: tumble the dice locally AND broadcast roll-start so remote
   // players see it before the Edge round-trip lands. Both are best-effort cosmetic.

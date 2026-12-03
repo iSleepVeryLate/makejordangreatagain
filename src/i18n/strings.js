@@ -731,6 +731,15 @@ export const STRINGS = {
     en: 'Slow down — try again in {n}s.',
     ar: 'تمهّل — حاول مجددًا بعد {n} ثانية.',
   },
+  // a request that got no answer in time / an action that lost a split-second race
+  'app.err.slow': {
+    en: 'That took too long. Check your connection and try again.',
+    ar: 'استغرق ذلك وقتًا طويلًا. تحقّق من اتصالك وحاول مجددًا.',
+  },
+  'app.err.busy': {
+    en: 'The game was busy for a moment. Please try again.',
+    ar: 'كانت اللعبة مشغولة للحظة. حاول مجددًا.',
+  },
   // 1v1 reconnect grace + server-initiated close
   'app.game.oppDisconnectedClaim': {
     en: 'Opponent disconnected — claim win in {clock}',
