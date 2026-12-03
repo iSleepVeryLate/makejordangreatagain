@@ -415,6 +415,7 @@ export const STRINGS = {
   'app.trivia.correct': { en: '✅ Correct!', ar: '✅ صحيح!' },
   'app.trivia.wrong': { en: '❌ Not quite.', ar: '❌ ليس تمامًا.' },
   'app.trivia.waitingAnswer': { en: 'Waiting for your opponent to answer…', ar: 'بانتظار إجابة خصمك…' },
+  'app.trivia.timeUpLast': { en: '⏰ Time ran out on the last question.', ar: '⏰ انتهى الوقت في السؤال السابق.' },
 
   // ===== profile =====
   'app.profile.notExist': { en: "That player doesn't exist.", ar: 'هذا اللاعب غير موجود.' },
