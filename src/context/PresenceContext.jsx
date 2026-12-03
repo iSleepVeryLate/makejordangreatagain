@@ -40,7 +40,9 @@ export function PresenceProvider({ children }) {
     })
 
     ch.subscribe((status) => {
-      if (status === 'SUBSCRIBED') ch.track(meta)
+      // A robot test player (profiles.is_bot) can read the roster but never
+      // announces itself — members must never see one in "who's online".
+      if (status === 'SUBSCRIBED' && !profile.is_bot) ch.track(meta)
     })
 
     // removeChannel untracks + unsubscribes; covers StrictMode double-mount,
