@@ -1,9 +1,12 @@
 // ============================================================================
 // Capability detection + render-mode preference for the Monopoly board.
 //
-// Decides 3D vs the retained 2D DOM renderer: 3D when WebGL is supported and the
-// user hasn't opted into "Lite", otherwise 2D. SSR-safe (no window → 2D). The
-// choice persists in localStorage so the Lite/3D toggle sticks across sessions.
+// Decides 3D vs the retained 2D DOM renderer. A saved choice always wins; with
+// none, PHONES start on the flat 2D board (the full 3D scene — shadows, bloom,
+// post-processing — is the main cause of choppy play on phones) and everything
+// else starts in 3D when WebGL is supported and the device isn't clearly weak.
+// SSR-safe (no window → 2D). The choice persists in localStorage so the Lite/3D
+// toggle sticks across sessions — a phone owner who wants 3D taps it once.
 // ============================================================================
 
 export const RENDER_PREF_KEY = 'jst_mono_render' // '3d' | '2d'
@@ -38,6 +41,25 @@ export function lowPower() {
 // (reduced-motion is read live by MonopolyGame's useReducedMotion hook, so no
 // prefers-reduced-motion helper is exported here.)
 
+// A phone: touch is the main pointer AND the short side of the screen is phone-
+// sized. Tablets (touch, but a short side over 600 CSS px) and touch laptops are
+// not phones and keep the 3D default. Screen size, not window size, so rotating
+// or resizing never flips the answer mid-game.
+export const PHONE_SHORT_SIDE_PX = 600
+export function isPhone() {
+  if (typeof window === 'undefined') return false
+  try {
+    const coarse = !!window.matchMedia?.('(pointer: coarse)').matches
+    if (!coarse) return false
+    const w = window.screen?.width
+    const h = window.screen?.height
+    if (!(w > 0 && h > 0)) return false
+    return Math.min(w, h) <= PHONE_SHORT_SIDE_PX
+  } catch {
+    return false
+  }
+}
+
 export function getRenderPref() {
   if (typeof localStorage === 'undefined') return null
   try {
@@ -57,12 +79,14 @@ export function setRenderPref(v) {
   }
 }
 
-// The initial render choice: explicit user pref wins; else 3D when WebGL is
-// available and the device isn't clearly low-power. Reduced-motion still gets 3D
-// (the scene honours it with a static camera + instant moves) unless WebGL is out.
+// The initial render choice: explicit user pref wins; else 2D on phones, and 3D
+// elsewhere when WebGL is available and the device isn't clearly low-power.
+// Reduced-motion still gets 3D (the scene honours it with a static camera +
+// instant moves) unless WebGL is out.
 export function shouldUse3D() {
   if (!supportsWebGL()) return false
   const pref = getRenderPref()
   if (pref) return pref === '3d'
+  if (isPhone()) return false
   return !lowPower()
 }

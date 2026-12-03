@@ -769,6 +769,13 @@
    engraved metal (desaturated + emboss), not a bright emoji. */
 .mono-token-fly { position: absolute; width: clamp(20px, 4.4cqw, 28px); height: clamp(20px, 4.4cqw, 28px); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: clamp(11px, 2.4cqw, 15px); background: radial-gradient(circle at 36% 28%, #f4f6f9 0%, #ccd0d6 40%, #9ba1ab 72%, #7b818c 100%); border: 2px solid var(--tok); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 4px rgba(0,0,0,.28), 0 5px 12px -3px rgba(0,0,0,.7); will-change: left, top; transition: left .16s ease, top .16s ease; }
 .mono-token-fly.active { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 3px rgba(212,175,55,.55), 0 0 18px rgba(212,175,55,.4); animation: mono-tok-glow 1.6s ease-in-out infinite; }
+/* Touch screens: the three always-on board loops animate box-shadow / outline,
+   which can't be handed to the GPU — every frame repaints. Hold them at their
+   resting look (the state still shows; it just doesn't pulse). Stop-gap until the
+   Monopoly screen is rebuilt. */
+@media (pointer: coarse) {
+  .mono-tile.buildable, .mono-tile.auction, .mono-token-fly.active { animation: none; }
+}
 .mono-token-hop { display: inline-block; animation: mono-hop .16s ease; filter: grayscale(.55) contrast(1.05); text-shadow: 0 1px 0 rgba(255,255,255,.55), 0 -1px 1px rgba(0,0,0,.4); }
 @keyframes mono-hop { 0% { transform: translateY(0); } 45% { transform: translateY(-34%); } 100% { transform: translateY(0); } }
 @keyframes mono-tok-glow { 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 3px rgba(212,175,55,.75), 0 0 24px rgba(212,175,55,.55); } }
