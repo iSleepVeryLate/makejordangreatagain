@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
+import { reportActionFailure } from '../lib/report.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useHeartbeat } from './useHeartbeat.js'
 
@@ -237,6 +238,7 @@ export function useMonopolyRoom(roomId) {
           if (body?.error) msg = body.error
         } catch { /* ignore */ }
         refetch()
+        reportActionFailure('monopoly', action, msg || 'unreachable')
         return { error: msg || 'Connection problem — reconnecting…' }
       }
       // A racing / duplicate submit (someone else's action won the seq race):
@@ -244,6 +246,9 @@ export function useMonopolyRoom(roomId) {
       if (data?.conflict) {
         applySnapshot(data.room, data.players, data.properties)
         refetch()
+        // A deadline tick losing the race is normal; a PLAYER's action being
+        // dropped is the bug we are measuring (and fixing next).
+        if (action !== 'tick') reportActionFailure('monopoly', action, 'conflict')
         return { conflict: true }
       }
       // An expected rule rejection ("Not your turn", "Not enough cash", …): resync

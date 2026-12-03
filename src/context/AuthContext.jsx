@@ -42,32 +42,25 @@ export function AuthProvider({ children }) {
       setProfile(null)
       return
     }
-    // The signup trigger creates the row; retry briefly in case we beat it.
-    let p = await fetchProfile(user.id)
+    // Keep username/avatar fresh from Discord on each login. This runs on the
+    // SERVER (sync_my_profile, migration 0024) from what Discord itself sent —
+    // clients have no write access to profiles at all, so nobody can rename
+    // themselves or flip is_admin from the browser. It returns the fresh row.
+    let p = null
+    try {
+      const { data, error } = await supabase.rpc('sync_my_profile')
+      if (!error && data?.id) p = data
+    } catch {
+      /* fall through to a plain read */
+    }
+    // Plain read as a fallback (RPC unavailable, or the signup trigger hasn't
+    // created the row yet — retry briefly in case we beat it).
+    if (!p) p = await fetchProfile(user.id)
     if (!p) {
       await new Promise((r) => setTimeout(r, 600))
       p = await fetchProfile(user.id)
     }
     if (p) {
-      // Best-effort: keep username/avatar fresh from Discord on each login.
-      const fresh = discordFields(user)
-      const needsUpdate =
-        p.username !== fresh.username ||
-        p.avatar_url !== fresh.avatar_url ||
-        p.global_name !== fresh.global_name
-      if (needsUpdate) {
-        const { data: updated } = await supabase
-          .from('profiles')
-          .update({
-            username: fresh.username,
-            global_name: fresh.global_name,
-            avatar_url: fresh.avatar_url,
-          })
-          .eq('id', user.id)
-          .select()
-          .maybeSingle()
-        if (updated) p = updated
-      }
       setProfile(p)
     } else {
       // Fallback so the UI still works even if the row is missing.

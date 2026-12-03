@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
+import { reportActionFailure } from '../lib/report.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useHeartbeat } from './useHeartbeat.js'
 
@@ -170,11 +171,15 @@ export function useMundassRoom(roomId) {
           if (body?.error) msg = body.error
         } catch { /* ignore */ }
         refetch()
+        reportActionFailure('mundass', action, msg || 'unreachable')
         return { error: msg || 'Connection problem — reconnecting…' }
       }
       if (data?.conflict) {
         applySnapshot(data.room, data.players)
         refetch()
+        // A deadline tick losing the race is normal; a PLAYER's action being
+        // dropped is the bug we are measuring (and fixing next).
+        if (action !== 'tick') reportActionFailure('mundass', action, 'conflict')
         return { conflict: true }
       }
       if (data?.rejected) {

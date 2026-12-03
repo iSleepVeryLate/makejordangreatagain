@@ -1,5 +1,7 @@
 import { Component } from 'react'
 import { Link } from 'react-router-dom'
+import { isStaleChunkError, reloadOnceForStaleChunk, reloadInProgress } from '../lib/staleChunk.js'
+import { reportEvent } from '../lib/report.js'
 
 // Catches render-time errors in any route so a single broken page shows a
 // recoverable fallback instead of unmounting the whole app (which leaves a blank
@@ -9,7 +11,7 @@ import { Link } from 'react-router-dom'
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props)
-    this.state = { error: null }
+    this.state = { error: null, reloading: false }
   }
 
   static getDerivedStateFromError(error) {
@@ -18,6 +20,15 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary]', error, info?.componentStack)
+    // A page file that no longer exists (tab left open across a deploy): reload
+    // once onto the new build instead of showing an error.
+    if (reloadInProgress() || (isStaleChunkError(error) && reloadOnceForStaleChunk())) {
+      this.setState({ reloading: true }) // recorded after the reload (main.jsx)
+      return
+    }
+    reportEvent('crash', error?.message, {
+      stack: String(info?.componentStack || '').trim().split('\n').slice(0, 4).join(' <').slice(0, 300),
+    })
   }
 
   componentDidUpdate(prev) {
@@ -27,6 +38,9 @@ export default class ErrorBoundary extends Component {
   }
 
   render() {
+    if (this.state.reloading || reloadInProgress()) {
+      return <div className="page-loader"><div className="spinner" /></div>
+    }
     if (this.state.error) {
       return (
         <main className="app-main">

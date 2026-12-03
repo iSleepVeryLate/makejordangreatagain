@@ -13,5 +13,10 @@ export default defineConfig(({ command }) => ({
     // NODE_ENV — so a stray NODE_ENV=development can't smuggle dev-only code
     // (the mock-auth bypass) into a production bundle. See src/lib/devAuth.js.
     __DEV_SERVER__: JSON.stringify(command === 'serve'),
+    // Stamped into crash reports (src/lib/report.js) so an error can be tied to
+    // the deploy it came from. The commit when the host provides it, else a time.
+    __BUILD_ID__: JSON.stringify(
+      (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7) || new Date().toISOString().slice(0, 16),
+    ),
   },
 }))

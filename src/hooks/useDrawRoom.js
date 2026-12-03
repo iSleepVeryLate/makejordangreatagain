@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
+import { reportActionFailure } from '../lib/report.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useHeartbeat } from './useHeartbeat.js'
 
@@ -173,9 +174,13 @@ export function useDrawRoom(roomId) {
       if (Date.now() < new Date(r.phase_ends_at).getTime()) return
       if (advancedForRef.current === r.phase_ends_at) return // already pumped this deadline
       advancedForRef.current = r.phase_ends_at
-      supabase.rpc('draw_advance', { p_room: roomId }).then(({ data }) => {
-        if (data) applyRoom(data)
-      })
+      supabase.rpc('draw_advance', { p_room: roomId }).then(
+        ({ data, error }) => {
+          if (error) reportActionFailure('draw', 'advance', error.message)
+          if (data) applyRoom(data)
+        },
+        () => reportActionFailure('draw', 'advance', 'unreachable'),
+      )
     }, 1000)
 
     const onVisible = () => {

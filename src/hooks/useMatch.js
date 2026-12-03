@@ -130,6 +130,36 @@ export function useMatch(matchId) {
     [cacheProfiles],
   )
 
+  // An invite link (/play/:id) has to actually seat the person who opens it.
+  // Reading the row is not enough: a PRIVATE waiting room is invisible to anyone
+  // who isn't in it (RLS), so a friend following the link used to get "Match not
+  // found", and a public one just showed them the host's waiting screen. One
+  // attempt per mount: join_by_id seats us if the room is open, hands back the row
+  // if we're already a player, and raises otherwise (full / gone) — in which case
+  // the normal not-found path takes over.
+  const joinTriedRef = useRef(false)
+  const tryJoin = useCallback(async () => {
+    if (joinTriedRef.current || !myId || !matchId) return false
+    joinTriedRef.current = true
+    let row = null
+    try {
+      const { data, error } = await supabase.rpc('join_by_id', { p_match_id: matchId })
+      if (!error && data?.id) row = data
+    } catch {
+      /* treated as "could not join" */
+    }
+    if (!row) return false
+    everLoadedRef.current = true
+    missesRef.current = 0
+    const next = { ...(matchRef.current || {}), ...row }
+    matchRef.current = next
+    setMatch(next)
+    setError('')
+    setLoading(false)
+    fetchProfiles([row.player1, row.player2])
+    return true
+  }, [matchId, myId, fetchProfiles])
+
   // Authoritative full fetch. `silent` is used by the background poll and
   // reconnect paths: a transient network blip during polling must never wipe
   // the board or flash an error screen, so silent fetches swallow failures.
@@ -150,9 +180,14 @@ export function useMatch(matchId) {
         // momentary miss can't bounce a player to a dead end (P4). Stable code
         // (not a user-facing string) so the page can localize it.
         missesRef.current += 1
-        if (!everLoadedRef.current && missesRef.current >= 2) {
-          setError('not_found')
-          setLoading(false)
+        if (!everLoadedRef.current) {
+          // Not visible to us yet — if it's an invite to a private room, joining
+          // is the way in (see tryJoin). Only then fall back to not-found.
+          if (await tryJoin()) return
+          if (missesRef.current >= 2) {
+            setError('not_found')
+            setLoading(false)
+          }
         }
         return
       }
@@ -173,8 +208,10 @@ export function useMatch(matchId) {
       matchRef.current = data
       setMatch(data)
       if (!silent) setLoading(false)
+      // We can see an open room we aren't in → we followed its invite link: sit down.
+      if (data.status === 'waiting' && myId && data.player1 !== myId && !data.player2) tryJoin()
     },
-    [matchId, cacheProfiles, noteServerClock],
+    [matchId, myId, cacheProfiles, noteServerClock, tryJoin],
   )
 
   // Apply an authoritative row (from realtime or an RPC return) instantly.
@@ -215,10 +252,12 @@ export function useMatch(matchId) {
   useEffect(() => {
     if (!matchId) return
     setLoading(true)
+    setError('')
     setConn('connecting')
     matchRef.current = null
     everLoadedRef.current = false
     missesRef.current = 0
+    joinTriedRef.current = false
     serverOffsetRef.current = 0
     offsetBasisRef.current = 0
     fetchFull()
