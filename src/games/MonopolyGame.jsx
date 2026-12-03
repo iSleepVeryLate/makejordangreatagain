@@ -528,7 +528,11 @@ export default function MonopolyGame({ hook, t, dir, myId }) {
           </div>
         </div>
         <EstatesPanel players={players} properties={properties} myId={myId} turnOrder={room?.turn_order} lang={lang} t={t} onTile={onTile} />
-        <Link className="btn btn-line btn-sm mono-leave" to="/monopoly"><LogOut size={14} /> {t('mono.leave')}</Link>
+        {/* Pressing Leave gives up the seat at once; merely navigating away does not (0031). */}
+        <Link className="btn btn-line btn-sm mono-leave" to="/monopoly"
+          onClick={() => { if (room?.id) supabase.rpc('monopoly_leave', { p_room: room.id }).then(() => {}, () => {}) }}>
+          <LogOut size={14} /> {t('mono.leave')}
+        </Link>
       </div>
 
       {/* ITEM 4 — coins fly from a gaining player's token into their balance card on a

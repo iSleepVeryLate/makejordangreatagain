@@ -84,9 +84,15 @@ export default function MundassRoom() {
     }
   }, [room, players, myId, refetch, toast, t])
 
+  // Leaving the page gives up my seat only while the room is still a LOBBY. In a
+  // running game, going back or switching page must NOT cost the seat: it is held
+  // for 2 minutes and any check-in restores it (migration 0031). The Leave button
+  // (leave(), below) still leaves at once.
+  const statusRef = useRef(null)
+  if (room?.status) statusRef.current = room.status
   useEffect(() => {
     return () => {
-      supabase.rpc('mundass_leave', { p_room: roomId }).then(() => {}, () => {})
+      if (statusRef.current === 'lobby') supabase.rpc('mundass_leave', { p_room: roomId }).then(() => {}, () => {})
     }
   }, [roomId])
 

@@ -61,13 +61,21 @@ export default function DrawRoom() {
     }
   }, [room, players, myId, refetch])
 
-  // Mark myself gone when I leave the page (best-effort; the timer keeps the room
-  // moving regardless).
+  // Leaving the page gives up my seat only while the room is still a LOBBY (so a
+  // lobby never shows someone who wandered off). Once a game is running, going
+  // back or switching page must NOT cost the seat: it is held for 2 minutes and
+  // any check-in restores it (migration 0031). Pressing the Leave button still
+  // leaves at once — see leaveNow.
+  const statusRef = useRef(null)
+  if (room?.status) statusRef.current = room.status
+  const leaveNow = useCallback(() => {
+    supabase.rpc('draw_leave', { p_room: roomId }).then(() => {}, () => {})
+  }, [roomId])
   useEffect(() => {
     return () => {
-      supabase.rpc('draw_leave', { p_room: roomId })
+      if (statusRef.current === 'lobby') leaveNow()
     }
-  }, [roomId])
+  }, [roomId, leaveNow])
 
   // The drawer pulls their private choices/word (survives reload). Re-fetched
   // whenever the turn or phase changes.
@@ -283,7 +291,7 @@ export default function DrawRoom() {
             </div>
             <div className="draw-timer-side">
               {(room.phase === 'drawing' || room.phase === 'choosing') && <span className="draw-secs">{secsLeft}s</span>}
-              <Link className="btn btn-line btn-sm" to="/draw"><LogOut size={14} /></Link>
+              <Link className="btn btn-line btn-sm" to="/draw" onClick={leaveNow}><LogOut size={14} /></Link>
             </div>
           </div>
 

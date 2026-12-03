@@ -65,6 +65,16 @@ export async function openBots(count) {
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// Check in every 15 s the way an open browser tab does ("I am still here").
+// Returns stop(): after that the robot is "quiet", like a phone flipped to
+// another app. beat() checks in once (what a returning tab does).
+export function keepAlive(bot, system, roomId) {
+  const beat = () => bot.rpc('room_beat', { p_system: system, p_room: roomId })
+  const first = beat()
+  const iv = setInterval(beat, 15000)
+  return { ready: first, beat, stop: () => clearInterval(iv) }
+}
+
 // Listen to one table row's live updates the way the website does. Resolves once
 // the database change feed is actually flowing (a little after the connection
 // itself opens — changes made in that gap are not delivered, which is why the
