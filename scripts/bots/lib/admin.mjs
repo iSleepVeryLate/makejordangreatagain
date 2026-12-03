@@ -55,6 +55,11 @@ export async function ensureBots(count = BOT_COUNT) {
     let user = existing.get(email)
     if (!user) {
       const nn = String(n).padStart(2, '0')
+      // Sign-ups are Discord-only (migration 0030). A robot account may be
+      // created only with a one-time slip for its exact address, which the
+      // service role asks the database for here.
+      const { error: slipErr } = await a.rpc('bot_signup_ticket', { p_n: n })
+      if (slipErr) throw new Error(`bot_signup_ticket(${n}): ${slipErr.message}`)
       const { data, error } = await a.auth.admin.createUser({
         email,
         email_confirm: true, // no password is ever set: only a minted token can sign these in
