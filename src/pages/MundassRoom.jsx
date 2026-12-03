@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Copy, Check, Play, LogOut, Crown, Ghost, RotateCcw, Zap, Skull, Siren, Volume2, VolumeX } from 'lucide-react'
 import { supabase } from '../lib/supabaseClient.js'
+import { friendlyRpcError } from '../lib/rpcErrors.js'
 import { sound } from '../lib/sound.js'
 import { useToast } from '../context/ToastContext.jsx'
 import { useLang } from '../context/LanguageContext.jsx'
@@ -196,9 +197,13 @@ export default function MundassRoom() {
   }, [phase])
 
   // ---- actions ----
+  // Returns true when the server accepted the action.
   const act = useCallback(async (action, args) => {
     const { error: err } = await sendAction(action, args)
-    if (err && err !== 'not_allowed') toast(t(`mundass.rej.${err}`) === `mundass.rej.${err}` ? err : t(`mundass.rej.${err}`), 'error')
+    if (!err) return true
+    if (err === 'slow' || err === 'busy') toast(friendlyRpcError(err, t), 'error') // no answer / lost a race
+    else if (err !== 'not_allowed') toast(t(`mundass.rej.${err}`) === `mundass.rej.${err}` ? err : t(`mundass.rej.${err}`), 'error')
+    return false
   }, [sendAction, toast, t])
 
   const useNearest = useCallback(() => {
@@ -232,13 +237,12 @@ export default function MundassRoom() {
     return () => window.removeEventListener('keydown', onKey)
   }, [phase, openTask, useNearest, isMundass, killTarget, doKill])
 
-  const taskDone = useCallback((taskId) => {
+  const taskDone = useCallback(async (taskId) => {
     setOpenTask(null)
-    if (taskId === 'fix') act('fix_sabotage')
-    else {
-      sound.play('munTask')
-      act('task_done', { taskId })
-    }
+    if (taskId === 'fix') { act('fix_sabotage'); return }
+    // The "task complete" chime only plays once the server has counted it. It used
+    // to play straight away, even when the action was then dropped.
+    if (await act('task_done', { taskId })) sound.play('munTask')
   }, [act])
 
   const copyInvite = async () => {

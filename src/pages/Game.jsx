@@ -131,7 +131,10 @@ export default function Game() {
       setActionError('')
       const { data, error } = await supabase.rpc(name, params)
       if (error) {
-        setActionError(error.message)
+        // a request that got no answer says so in plain words, not "AbortError…"
+        const msg = friendlyRpcError(error, t)
+        setActionError(msg)
+        if (msg !== error.message) toast(msg, 'error')
         reportActionFailure('match', name, error.message, { gameType: matchRef.current?.game_type })
         return null
       }
@@ -139,11 +142,31 @@ export default function Game() {
       nudge() // P1: ping the opponent to pull this update now, not on the next poll
       return data
     },
-    [applyRow, nudge],
+    [applyRow, nudge, t, toast, matchRef],
   )
 
-  const makeMove = useCallback((move) => rpc('make_move', { p_match_id: matchId, p_move: move }), [rpc, matchId])
-  const answerTrivia = useCallback((choice) => rpc('trivia_answer', { p_match_id: matchId, p_choice: choice }), [rpc, matchId])
+  // One move at a time. Tic-Tac-Toe, Connect Four and Trivia had no "sending…"
+  // state, so a double tap sent the move twice and the second came back as a
+  // lingering "Not your turn". A tap while a move is still on its way is ignored;
+  // the request itself gives up after 12 s, so this can never stay locked.
+  const movingRef = useRef(false)
+  const oneAtATime = useCallback(async (send) => {
+    if (movingRef.current) return null
+    movingRef.current = true
+    try {
+      return await send()
+    } finally {
+      movingRef.current = false
+    }
+  }, [])
+  const makeMove = useCallback(
+    (move) => oneAtATime(() => rpc('make_move', { p_match_id: matchId, p_move: move })),
+    [rpc, matchId, oneAtATime],
+  )
+  const answerTrivia = useCallback(
+    (choice) => oneAtATime(() => rpc('trivia_answer', { p_match_id: matchId, p_choice: choice })),
+    [rpc, matchId, oneAtATime],
+  )
 
   // Chess goes through the server-authoritative Edge Function, which re-derives
   // the move with a real engine. We send only the move coordinates — never a

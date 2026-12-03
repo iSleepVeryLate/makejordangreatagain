@@ -160,7 +160,7 @@ export function useMundassRoom(roomId) {
 
   // Gameplay action → Edge Function → apply + push the committed snapshot.
   const sendAction = useCallback(
-    async (action, args = {}) => {
+    async function send(action, args = {}, isRetry = false) {
       const { data, error: err } = await supabase.functions.invoke('mundass-action', {
         body: { room_id: roomId, action, ...args },
       })
@@ -172,15 +172,27 @@ export function useMundassRoom(roomId) {
         } catch { /* ignore */ }
         refetch()
         reportActionFailure('mundass', action, msg || 'unreachable')
-        return { error: msg || 'Connection problem — reconnecting…' }
+        // 'slow' = the request got no answer (timed out after 12 s, or the
+        // connection dropped). Pages show it in the player's language.
+        return { error: msg || 'slow' }
       }
       if (data?.conflict) {
+        // Someone else's action reached the server in the same instant and ours
+        // lost the race. The server already retries this itself (commitRetry), so
+        // getting here is rare — but it must never be silent: a vote, a bid or a
+        // finished task that simply vanished is how a game "got stuck".
         applySnapshot(data.room, data.players)
         refetch()
-        // A deadline tick losing the race is normal; a PLAYER's action being
-        // dropped is the bug we are measuring (and fixing next).
-        if (action !== 'tick') reportActionFailure('mundass', action, 'conflict')
-        return { conflict: true }
+        // A deadline tick losing the race is normal and needs nothing.
+        if (action === 'tick') return { conflict: true }
+        // Our action was NOT applied, so sending it again is safe: the engine
+        // checks it against the new state and either accepts it or says why not.
+        if (!isRetry) {
+          await new Promise((r) => setTimeout(r, 80 + Math.random() * 140))
+          return send(action, args, true)
+        }
+        reportActionFailure('mundass', action, 'conflict')
+        return { error: 'busy' }
       }
       if (data?.rejected) {
         applySnapshot(data.room, data.players)
@@ -194,6 +206,13 @@ export function useMundassRoom(roomId) {
     },
     [roomId, myId, applySnapshot, refetch, broadcast],
   )
+
+  // Wake the game server as soon as the room opens, so the first real action does
+  // not pay its start-up time. Has no effect on the game.
+  useEffect(() => {
+    if (!roomId || !myId) return
+    supabase.functions.invoke('mundass-action', { body: { room_id: roomId, action: 'ping' } }).then(() => {}, () => {})
+  }, [roomId, myId])
 
   // Elected meeting-stage pumper: first present+online member (joined_at order);
   // anyone else takes over after a staggered grace (monopoly's backstop pattern).

@@ -24,6 +24,7 @@ const DRILLS = {
   'server-keeps-moving': () => import('./drills/server-keeps-moving.mjs'),
   'seat-hold': () => import('./drills/seat-hold.mjs'),
   'browser-seat': () => import('./drills/browser-seat.mjs'),
+  'browser-slow-server': () => import('./drills/browser-slow-server.mjs'),
   'browser-invite': () => import('./drills/browser-invite.mjs'),
 }
 
