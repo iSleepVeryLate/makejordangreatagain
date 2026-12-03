@@ -80,7 +80,13 @@ export function useMundassRoom(roomId) {
     if (meForSeqRef.current === seq) return
     meForSeqRef.current = seq
     supabase.rpc('mundass_me', { p_room: roomId }).then(
-      ({ data }) => { if (data) setMe(data) },
+      ({ data, error }) => {
+        // supabase-js RESOLVES with { error } rather than rejecting, so a failed
+        // lookup used to count as done: the player sat with no role and no tasks
+        // until the next committed action. Clear the marker so it is retried.
+        if (error || !data) meForSeqRef.current = -1
+        else setMe(data)
+      },
       () => { meForSeqRef.current = -1 }, // retry on next reconcile
     )
   }, [roomId])

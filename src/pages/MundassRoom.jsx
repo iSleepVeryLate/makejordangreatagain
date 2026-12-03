@@ -35,7 +35,13 @@ export default function MundassRoom() {
 
   const state = room?.state || {}
   const phase = state.phase || 'lobby'
-  const iAmGhost = state.alive?.[myId] === false
+  // Once a game has been dealt, anyone who is not alive in it is a ghost: killed,
+  // voted out, left — or never dealt in at all (they joined but were away at the
+  // start). That last case used to count as "alive": drawn on everyone's screen
+  // and offered as a kill target the server then refused.
+  const dealt = !!state.alive && Object.keys(state.alive).length > 0
+  const iAmAlive = dealt && state.alive[myId] === true
+  const iAmGhost = dealt && !iAmAlive
   const isMundass = me?.role === 'mundass'
 
   // Refs the canvas loop reads every frame without re-rendering React.
@@ -61,7 +67,7 @@ export default function MundassRoom() {
   const closedToastRef = useRef(false)
   const roleShownRef = useRef(null)
   const prevPhaseRef = useRef(phase)
-  const prevAliveRef = useRef(true)
+  const prevAliveRef = useRef(false) // becomes true only once I am dealt in and alive
   const prevSabotageRef = useRef(null)
   const prevStageRef = useRef(null)
   const endSoundRef = useRef(false)
@@ -134,8 +140,10 @@ export default function MundassRoom() {
   // ---- event sounds + "you were killed" card (state-transition driven, so
   // every client hears its own view of the moment regardless of who acted) ----
   useEffect(() => {
+    // "was alive" means actually dealt in and alive — a spectator who was never
+    // in the game must not get the "you were killed" card when it starts.
     const wasAlive = prevAliveRef.current
-    prevAliveRef.current = !iAmGhost
+    prevAliveRef.current = iAmAlive
     if (wasAlive && iAmGhost && phase === 'playing') {
       // killed in the dark (ejections announce themselves in the reveal)
       sound.play('munKill')
@@ -143,7 +151,7 @@ export default function MundassRoom() {
       const to = setTimeout(() => setDied(false), 2600)
       return () => clearTimeout(to)
     }
-  }, [iAmGhost, phase])
+  }, [iAmGhost, iAmAlive, phase])
 
   useEffect(() => {
     const prev = prevSabotageRef.current
@@ -269,6 +277,9 @@ export default function MundassRoom() {
   }
 
   const leave = async () => {
+    // Tell the game itself first, so I am taken out at once (my unfinished tasks
+    // leave the total, a vote stops waiting for me). Then give up the seat.
+    if (room?.status === 'playing') await sendAction('leave')
     await supabase.rpc('mundass_leave', { p_room: roomId }).then(() => {}, () => {})
     navigate('/mundass')
   }
